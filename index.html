@@ -1,0 +1,1420 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="description" content="فهلوة: لعبة أسئلة جماعية بالرهان، العبها مع صحابك من موبايلك.">
+<title>فهلوة</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@600;700;800&family=Readex+Pro:wght@400;500;700&display=swap">
+<style>
+/* Visual identity: every screen sits on its own bold multi-color gradient stage (body[data-scr] swaps the three stops), with floating confetti shapes;
+   content lives on bright cards topped by a rainbow strip; every action is a chunky 3D gradient button; colors rotate (blue, purple, pink, orange, yellow, green)
+   across options, wagers, players and ranks so each list feels lively, while text always sits on a solid high-contrast fill. */
+:root{
+  --blue:#3B6CFF; --purple:#8A3FFC; --pink:#FF3D9A; --orange:#FF8A1F; --yellow:#FFD23F; --green:#18D29A; --teal:#12C4E6; --red:#FF4560;
+  --card:#FFFFFF; --card2:#F3EEFF; --ink:#24164D; --muted:#675C8E; --line:#DCD0FF; --drop:rgba(28,8,80,.28);
+  --rainbow:linear-gradient(90deg,var(--blue),var(--purple),var(--pink),var(--orange),var(--yellow),var(--green));
+  --g1:#3B5BFF; --g2:#8A3FFC; --g3:#FF3D9A;
+  --display:"Baloo Bhaijaan 2","Readex Pro",system-ui,sans-serif;
+  --body:"Readex Pro","Segoe UI",Tahoma,system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --card:#231850; --card2:#31236B; --ink:#F7F2FF; --muted:#C6B9EE; --line:#4B3A92; --drop:rgba(0,0,0,.45); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --card:#231850; --card2:#31236B; --ink:#F7F2FF; --muted:#C6B9EE; --line:#4B3A92; --drop:rgba(0,0,0,.45); color-scheme:dark}
+
+/* per-screen stages */
+body[data-scr="login"]{--g1:#2F54FF;--g2:#8A3FFC;--g3:#FF3D9A}
+body[data-scr="home"]{--g1:#FF5E3A;--g2:#E62F8C;--g3:#7A3CF5}
+body[data-scr="create"]{--g1:#0C9E8C;--g2:#2A63F5;--g3:#7A3CF5}
+body[data-scr="join"]{--g1:#2A63F5;--g2:#0AA2CF;--g3:#6A3BF7}
+body[data-scr="public"]{--g1:#7A3CF5;--g2:#E62F8C;--g3:#FF6A1F}
+body[data-scr="lobby"]{--g1:#6A3BF7;--g2:#2A63F5;--g3:#0C9E8C}
+body[data-scr="q"]{--g1:#2F4BFF;--g2:#7A3CF5;--g3:#D6247F}
+body[data-scr="judge"]{--g1:#0B9673;--g2:#1F74F0;--g3:#6A3BF7}
+body[data-scr="fw"]{--g1:#FF4D1A;--g2:#E01F55;--g3:#8A1FFC}
+body[data-scr="end"]{--g1:#FF7A00;--g2:#E62F8C;--g3:#6A3BF7}
+
+*{box-sizing:border-box}
+html{background:#2A1A6E}
+body{margin:0;min-height:100vh;color:#fff;font-family:var(--body);font-size:16px;line-height:1.6;direction:rtl;
+  background:linear-gradient(135deg,var(--g1),var(--g2) 50%,var(--g3));background-attachment:fixed;transition:background .6s}
+.bgfx{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.bgfx::before,.bgfx::after{content:"";position:absolute;border-radius:50%;filter:blur(60px);opacity:.55}
+.bgfx::before{width:340px;height:340px;background:var(--yellow);top:-120px;inset-inline-start:-110px;animation:drift 16s ease-in-out infinite alternate}
+.bgfx::after{width:380px;height:380px;background:var(--teal);bottom:-150px;inset-inline-end:-130px;animation:drift 19s ease-in-out infinite alternate-reverse}
+.bgfx i{position:absolute;display:block;animation:float 9s ease-in-out infinite;opacity:.9}
+.bgfx .c{border-radius:50%}
+.bgfx .s{border-radius:4px}
+.bgfx .t{clip-path:polygon(50% 0,100% 100%,0 100%)}
+.bgfx .r{border-radius:50%;background:none!important;border:4px solid currentColor}
+.bgfx .p{border-radius:99px}
+@keyframes float{50%{transform:translateY(-18px) rotate(40deg)}}
+@keyframes drift{to{transform:translate(60px,80px) scale(1.15)}}
+.wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 36px}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.25;margin:0;text-wrap:balance}
+button,input,select{font-family:var(--body);font-size:1rem;color:var(--ink)}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.5}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
+[hidden]{display:none!important}
+main .muted, main > .stack > p{color:rgba(255,255,255,.88)}
+main h2, main > .stack > p{text-shadow:0 2px 8px rgba(20,0,60,.25)}
+
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:14px}
+.brand{font-family:var(--display);font-weight:800;font-size:2.1rem;color:#fff;display:inline-block;transform:rotate(-5deg);
+  text-shadow:2px 2px 0 var(--pink),4px 4px 0 var(--orange),6px 6px 0 var(--yellow),9px 9px 12px rgba(0,0,0,.2)}
+.chips{display:flex;gap:8px;align-items:center;min-width:0}
+.chip{display:inline-flex;align-items:center;gap:6px;border:0;background:var(--card);color:var(--ink);border-radius:999px;padding:5px 12px;font-family:var(--display);font-weight:800;font-variant-numeric:tabular-nums;box-shadow:0 4px 0 var(--drop);min-width:0}
+.chip:active{transform:translateY(3px);box-shadow:0 1px 0 var(--drop)}
+.chip.coin{background:linear-gradient(180deg,#FFE070,var(--yellow) 55%,#FFB21F);color:#3A2400}
+.chip.coin b{color:#3A2400}
+#vipBtn{background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff}
+.chip.user span{max-width:7em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.card{position:relative;overflow:hidden;background:var(--card);color:var(--ink);border-radius:28px;padding:22px 18px 18px;box-shadow:0 9px 0 var(--drop),0 20px 44px rgba(20,0,60,.28)}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:7px;background:var(--rainbow)}
+.card .muted,.sheet .muted{color:var(--muted)}
+.stack{display:grid;gap:14px}
+.small{font-size:.875rem}
+.center{text-align:center}
+
+.hero{background:linear-gradient(125deg,var(--purple),var(--pink) 55%,var(--orange));color:#fff}
+.hero::before{display:none}
+.hero::after{content:"";position:absolute;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.14);top:-60px;inset-inline-start:30%}
+.hero h1{font-size:2rem;text-shadow:0 3px 0 rgba(0,0,0,.15)}
+.hero p{margin:0;opacity:.95}
+.hero .blob{position:absolute;inset-inline-start:-16px;bottom:-20px;width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,var(--yellow),var(--orange));display:grid;place-items:center;font-size:2.4rem;transform:rotate(12deg);box-shadow:0 6px 0 rgba(0,0,0,.15)}
+.hero .txt{position:relative;z-index:1;padding-inline-end:6px;display:grid;gap:6px;padding-inline-start:86px}
+
+.big-btn{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;text-align:right;padding:16px;border-radius:24px;border:0;color:#fff;
+  background:linear-gradient(120deg,var(--blue),var(--teal));box-shadow:0 7px 0 var(--drop),0 14px 26px rgba(20,0,60,.2);transition:transform .08s,box-shadow .08s}
+.big-btn::after{content:"";position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.15);inset-inline-end:-40px;top:-50px}
+.big-btn:active{transform:translateY(5px);box-shadow:0 2px 0 var(--drop)}
+.big-btn .ic{width:54px;height:54px;border-radius:18px;display:grid;place-items:center;font-size:1.6rem;background:rgba(255,255,255,.28);flex:none}
+.big-btn b{display:block;font-family:var(--display);font-size:1.35rem;font-weight:800;line-height:1.2}
+.big-btn span.s{display:block;font-size:.875rem;opacity:.92}
+.big-btn.primary{background:linear-gradient(120deg,var(--yellow),var(--orange));color:#3A1E00}
+.big-btn.primary .ic{background:rgba(255,255,255,.55)}
+#bPub{background:linear-gradient(120deg,var(--pink),var(--purple))}
+
+.btn{border:0;border-radius:18px;padding:11px 18px;font-family:var(--display);font-weight:800;font-size:1.1rem;color:#fff;
+  background:linear-gradient(135deg,var(--purple),var(--blue));box-shadow:0 5px 0 var(--drop);transition:transform .08s,box-shadow .08s;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--drop)}
+.btn.block{width:100%}
+.btn.ghost{background:var(--card2);color:var(--ink)}
+.btn.accent{background:linear-gradient(135deg,var(--yellow),var(--orange));color:#3A1E00}
+.btn.good{background:linear-gradient(135deg,var(--green),var(--teal));color:#06352A}
+.btn.danger{background:linear-gradient(135deg,var(--pink),var(--red));color:#fff}
+.btn.sm{font-size:.95rem;padding:6px 12px;border-radius:13px;box-shadow:0 4px 0 var(--drop)}
+.btn.google{background:#FFFFFF;color:#24164D;border:2px solid var(--line)}
+.btn.google .g{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-family:Arial,sans-serif;font-weight:700;color:#fff;background:conic-gradient(#EA4335 0 25%,#FBBC05 0 50%,#34A853 0 75%,#4285F4 0)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row > *{min-width:0}
+.back{background:rgba(255,255,255,.2);border:0;color:#fff;font-family:var(--display);font-weight:800;font-size:1.05rem;padding:4px 14px;border-radius:99px;justify-self:start}
+
+label.f,.f{display:grid;gap:6px;font-weight:700;font-size:.95rem}
+input[type=text],select{width:100%;padding:12px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card2)}
+input[type=text]:focus,select:focus{outline:none;border-color:var(--purple);box-shadow:0 0 0 4px color-mix(in srgb,var(--pink) 30%,transparent)}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.seg button{--c:var(--purple);border:0;background:color-mix(in srgb,var(--c) 14%,var(--card));border-radius:14px;padding:9px 4px;font-family:var(--display);font-weight:700;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 35%,transparent)}
+.seg button:nth-child(6n+1){--c:var(--blue)} .seg button:nth-child(6n+2){--c:var(--pink)} .seg button:nth-child(6n+3){--c:var(--orange)}
+.seg button:nth-child(6n+4){--c:var(--green)} .seg button:nth-child(6n+5){--c:var(--purple)} .seg button:nth-child(6n+6){--c:var(--teal)}
+.seg button[aria-pressed="true"]{background:var(--c);color:#fff;box-shadow:0 4px 0 var(--drop);text-shadow:0 1px 2px rgba(0,0,0,.25)}
+#sCat{grid-auto-flow:row;grid-template-columns:1fr 1fr}
+
+.code-box{font-family:var(--display);font-weight:800;font-size:2.7rem;letter-spacing:.2em;direction:ltr;text-align:center;color:#3A1E00;background:linear-gradient(135deg,var(--yellow),var(--orange));border-radius:20px;padding:2px 14px;box-shadow:0 6px 0 var(--drop);justify-self:center;transform:rotate(-2deg)}
+.code-input{font-family:var(--display)!important;font-size:2rem!important;font-weight:800;text-align:center;letter-spacing:.3em;direction:ltr;text-transform:uppercase}
+
+.plist{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.plist li{--c:var(--blue);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:16px;background:color-mix(in srgb,var(--c) 12%,var(--card));border-inline-start:7px solid var(--c)}
+.plist li:nth-child(6n+2),.rank li:nth-child(6n+5){--c:var(--pink)} .plist li:nth-child(6n+3),.rank li:nth-child(6n+6){--c:var(--orange)}
+.plist li:nth-child(6n+4),.rank li:nth-child(6n+7){--c:var(--green)} .plist li:nth-child(6n+5),.rank li:nth-child(6n+8){--c:var(--purple)} .plist li:nth-child(6n+6),.rank li:nth-child(6n+9){--c:var(--teal)}
+.plist .nm{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.me{color:var(--purple);font-size:.8rem;font-weight:700}
+.st{font-size:.875rem;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.st.ok{color:#0C9A6E} .st.wait{color:var(--muted)}
+
+.rooms{display:grid;gap:10px}
+.room-row{--c:var(--blue);display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:right;padding:12px 14px;border-radius:20px;border:0;border-inline-start:8px solid var(--c);background:var(--card);color:var(--ink);box-shadow:0 5px 0 var(--drop)}
+.room-row:nth-child(4n+2){--c:var(--pink)} .room-row:nth-child(4n+3){--c:var(--orange)} .room-row:nth-child(4n+4){--c:var(--green)}
+.room-row:active:not(:disabled){transform:translateY(4px);box-shadow:0 1px 0 var(--drop)}
+.room-row b{display:block;font-family:var(--display)}
+.room-row .muted{color:var(--muted)}
+.pill{font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--card2);white-space:nowrap}
+.pill.w{background:var(--green);color:#06352A} .pill.p{background:var(--yellow);color:#3A2400} .pill.x{background:var(--red);color:#fff}
+
+.qhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.timer{font-family:var(--display);font-weight:800;font-size:1.6rem;color:#fff;background:linear-gradient(135deg,var(--teal),var(--blue));border-radius:50%;width:60px;height:60px;display:grid;place-items:center;font-variant-numeric:tabular-nums;flex:none;box-shadow:0 5px 0 var(--drop),inset 0 0 0 4px rgba(255,255,255,.35)}
+.timer.low{background:linear-gradient(135deg,var(--orange),var(--red));animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.1)}}
+.bar{height:12px;background:var(--card2);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--rainbow);border-radius:9px}
+.qtext{font-family:var(--display);font-size:1.5rem;font-weight:700;line-height:1.45;color:var(--ink)}
+.qtext.emo{font-size:3.2rem;text-align:center;letter-spacing:.1em;line-height:1.3;background:linear-gradient(135deg,color-mix(in srgb,var(--yellow) 30%,var(--card)),color-mix(in srgb,var(--pink) 22%,var(--card)));border-radius:22px;padding:14px 8px}
+.final{background:linear-gradient(135deg,var(--orange),var(--red),var(--pink));color:#fff;border-radius:18px;padding:7px 12px;font-family:var(--display);font-weight:800;font-size:1.35rem;text-align:center;box-shadow:0 5px 0 var(--drop);transform:rotate(-1.5deg)}
+.wagers{display:flex;flex-wrap:wrap;gap:8px}
+.wagers button{--c:var(--blue);min-width:48px;height:48px;border-radius:15px;border:0;background:color-mix(in srgb,var(--c) 18%,var(--card));font-family:var(--display);font-weight:800;font-size:1.2rem;font-variant-numeric:tabular-nums;box-shadow:0 4px 0 color-mix(in srgb,var(--c) 45%,transparent)}
+.wagers button:nth-child(6n+2){--c:var(--pink)} .wagers button:nth-child(6n+3){--c:var(--orange)} .wagers button:nth-child(6n+4){--c:var(--green)} .wagers button:nth-child(6n+5){--c:var(--purple)} .wagers button:nth-child(6n+6){--c:var(--teal)}
+.wagers button[aria-pressed="true"]{background:linear-gradient(135deg,var(--yellow),var(--orange));color:#3A1E00;transform:translateY(3px) scale(1.08);box-shadow:0 1px 0 var(--drop),0 0 0 3px var(--card),0 0 0 6px var(--pink)}
+.wagers button.used{text-decoration:line-through;opacity:.28;box-shadow:none}
+.fw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.fw button{border:0;padding:16px 6px;border-radius:20px;color:#fff;box-shadow:0 6px 0 var(--drop);display:grid;gap:2px;justify-items:center;background:linear-gradient(135deg,var(--green),var(--teal))}
+.fw button:nth-child(2){background:linear-gradient(135deg,var(--blue),var(--purple))}
+.fw button:nth-child(3){background:linear-gradient(135deg,var(--orange),var(--pink))}
+.fw button b{font-family:var(--display);font-size:2.1rem;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.fw button span{font-size:.8rem;opacity:.95}
+.fw button[aria-pressed="true"]{transform:translateY(4px) scale(1.04);box-shadow:0 2px 0 var(--drop),0 0 0 3px var(--card),0 0 0 6px var(--yellow)}
+.mywager{display:inline-block;background:linear-gradient(135deg,var(--yellow),var(--orange));color:#3A1E00;border-radius:12px;padding:2px 12px;font-family:var(--display);font-weight:800}
+.sent{color:#0C9A6E;font-weight:700}
+.answer-line{display:flex;gap:8px}
+.answer-line input{flex:1;min-width:0}
+
+.jl{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.jl li > button, .jl li > div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;width:100%;text-align:right;padding:10px 12px;border-radius:16px;border:0;border-inline-start:7px solid var(--line);background:var(--card2);color:var(--ink)}
+.jl li.ok > *{background:color-mix(in srgb,var(--green) 22%,var(--card));border-inline-start-color:var(--green)}
+.jl li.no > *{background:color-mix(in srgb,var(--red) 16%,var(--card));border-inline-start-color:var(--red)}
+.jl .ans{color:var(--muted);font-size:.9rem;grid-column:1;overflow-wrap:anywhere}
+.jl .v{grid-row:1/3;grid-column:2;align-self:center;font-size:1.4rem}
+.edited{font-size:.75rem;background:var(--yellow);color:#3A2400;border-radius:8px;padding:0 6px;font-weight:700}
+.correct{background:linear-gradient(135deg,var(--green),var(--teal));color:#06352A;border-radius:18px;padding:9px 14px;font-weight:800;box-shadow:0 4px 0 var(--drop)}
+
+.rank{display:grid;gap:8px;list-style:none;margin:0;padding:0;counter-reset:r}
+.rank li{--c:var(--blue);display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;background:color-mix(in srgb,var(--c) 12%,var(--card));border-inline-start:7px solid var(--c);counter-increment:r}
+.rank li::before{content:counter(r);font-family:var(--display);font-weight:800;font-size:1.3rem;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;flex:none}
+.rank li:nth-child(1){border:0;background:linear-gradient(135deg,#FFE58A,var(--yellow) 45%,var(--orange));color:#3A1E00;transform:scale(1.03);box-shadow:0 6px 0 var(--drop)}
+.rank li:nth-child(1)::before{content:"🏆";background:#fff}
+.rank li:nth-child(2){border:0;background:linear-gradient(135deg,#E3ECFF,#B7C8F2);color:#1C2550}
+.rank li:nth-child(2)::before{content:"🥈";background:#fff}
+.rank li:nth-child(3){border:0;background:linear-gradient(135deg,#FFD9B8,#F4A36A);color:#4A2200}
+.rank li:nth-child(3)::before{content:"🥉";background:#fff}
+.rank .nm{flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .pts{font-family:var(--display);font-weight:800;font-size:1.3rem;font-variant-numeric:tabular-nums}
+
+.sheet-bg{position:fixed;inset:0;background:rgba(20,6,60,.6);display:flex;align-items:flex-end;justify-content:center;z-index:50}
+.sheet{position:relative;background:var(--card);color:var(--ink);width:100%;max-width:520px;max-height:88vh;overflow:auto;border-radius:28px 28px 0 0;padding:24px 20px 20px;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px));padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));display:grid;gap:14px;box-shadow:0 -12px 40px rgba(20,0,60,.4);border-top:7px solid transparent;border-image:var(--rainbow) 1}
+.sheet-head{display:flex;justify-content:space-between;align-items:center}
+.x{background:var(--card2);border:0;border-radius:50%;width:38px;height:38px;font-size:1rem;font-weight:700}
+table.rules{width:100%;border-collapse:collapse;font-size:.9rem}
+table.rules td{padding:7px 4px;border-bottom:2px dashed var(--line)}
+table.rules td:last-child{text-align:left;font-weight:700;white-space:nowrap}
+.balance{font-family:var(--display);font-weight:800;font-size:2.9rem;text-align:center;line-height:1.1;font-variant-numeric:tabular-nums;background:linear-gradient(135deg,color-mix(in srgb,var(--yellow) 35%,var(--card)),color-mix(in srgb,var(--orange) 25%,var(--card)));border-radius:22px;padding:8px}
+
+.ad{position:fixed;inset:0;z-index:60;background:linear-gradient(150deg,var(--orange),var(--pink) 50%,var(--purple));color:#fff;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;padding:24px}
+.ad h2{font-size:2.1rem;text-shadow:0 3px 0 rgba(0,0,0,.15)}
+.ad .cd{font-family:var(--display);font-weight:800;font-size:3rem;width:100px;height:100px;border-radius:50%;background:linear-gradient(135deg,var(--yellow),var(--orange));color:#3A1E00;display:grid;place-items:center;box-shadow:0 6px 0 rgba(0,0,0,.2)}
+.ad small{opacity:.9}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:linear-gradient(135deg,var(--yellow),var(--orange));color:#3A1E00;box-shadow:0 5px 0 var(--drop);padding:9px 18px;border-radius:18px;font-weight:700;z-index:70;max-width:calc(100% - 32px);text-align:center}
+.note{font-size:.875rem;color:var(--muted)!important;background:var(--card2);border:2px dashed var(--line);border-radius:16px;padding:10px 12px;text-shadow:none!important}
+main > .stack > .note, main > .note{background:rgba(255,255,255,.92);color:#4A3E78!important;border-color:rgba(255,255,255,.6)}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;border-radius:8px;padding:0 7px}
+#app > *{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="bgfx" aria-hidden="true"><i class="c" style="top:22%;left:52%;width:15px;height:15px;background:var(--yellow);color:var(--yellow);animation-delay:-0s;animation-duration:7s;transform:rotate(68deg)"></i><i class="s" style="top:49%;left:76%;width:11px;height:11px;background:var(--pink);color:var(--pink);animation-delay:-0s;animation-duration:11s;transform:rotate(27deg)"></i><i class="t" style="top:14%;left:57%;width:10px;height:10px;background:var(--teal);color:var(--teal);animation-delay:-6s;animation-duration:7s;transform:rotate(30deg)"></i><i class="r" style="top:73%;left:56%;width:11px;height:11px;background:var(--green);color:var(--green);animation-delay:-0s;animation-duration:13s;transform:rotate(72deg)"></i><i class="p" style="top:31%;left:82%;width:33px;height:11px;background:var(--orange);color:var(--orange);animation-delay:-9s;animation-duration:7s;transform:rotate(73deg)"></i><i class="c" style="top:53%;left:8%;width:19px;height:19px;background:#fff;color:#fff;animation-delay:-3s;animation-duration:7s;transform:rotate(71deg)"></i><i class="s" style="top:40%;left:55%;width:12px;height:12px;background:var(--blue);color:var(--blue);animation-delay:-2s;animation-duration:11s;transform:rotate(15deg)"></i><i class="t" style="top:42%;left:73%;width:19px;height:19px;background:var(--yellow);color:var(--yellow);animation-delay:-2s;animation-duration:7s;transform:rotate(74deg)"></i><i class="r" style="top:84%;left:26%;width:19px;height:19px;background:var(--pink);color:var(--pink);animation-delay:-5s;animation-duration:7s;transform:rotate(70deg)"></i><i class="p" style="top:11%;left:74%;width:63px;height:21px;background:var(--teal);color:var(--teal);animation-delay:-0s;animation-duration:11s;transform:rotate(26deg)"></i><i class="c" style="top:90%;left:70%;width:17px;height:17px;background:var(--green);color:var(--green);animation-delay:-6s;animation-duration:13s;transform:rotate(40deg)"></i><i class="s" style="top:77%;left:60%;width:17px;height:17px;background:var(--orange);color:var(--orange);animation-delay:-5s;animation-duration:9s;transform:rotate(31deg)"></i><i class="t" style="top:26%;left:91%;width:22px;height:22px;background:#fff;color:#fff;animation-delay:-3s;animation-duration:7s;transform:rotate(73deg)"></i><i class="r" style="top:70%;left:65%;width:14px;height:14px;background:var(--blue);color:var(--blue);animation-delay:-5s;animation-duration:12s;transform:rotate(57deg)"></i><i class="p" style="top:80%;left:11%;width:42px;height:14px;background:var(--yellow);color:var(--yellow);animation-delay:-1s;animation-duration:11s;transform:rotate(53deg)"></i><i class="c" style="top:46%;left:21%;width:12px;height:12px;background:var(--pink);color:var(--pink);animation-delay:-7s;animation-duration:10s;transform:rotate(5deg)"></i></div>
+<div class="wrap">
+  <header class="top">
+    <span class="brand">فهلوة</span>
+    <div class="chips" id="chips" hidden>
+      <button class="chip user" id="userBtn" type="button" aria-label="حسابك"><span id="whoName"></span></button>
+      <button class="chip coin" id="coinBtn" type="button" aria-label="رصيدك"><span id="coinIc">🪙</span> <b id="coinN">٠</b></button>
+      <button class="chip" id="vipBtn" type="button" aria-label="VIP">👑</button>
+    </div>
+  </header>
+  <main id="app"></main>
+</div>
+<div id="layer"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>window.FAHLAWA_FIREBASE = {apiKey:"AIzaSyAKn57hb82zclokff0Q8383-hyT71mSG9M",authDomain:"fahlawa-c4c5a.firebaseapp.com",databaseURL:"https://fahlawa-c4c5a-default-rtdb.europe-west1.firebasedatabase.app",projectId:"fahlawa-c4c5a",storageBucket:"fahlawa-c4c5a.firebasestorage.app",messagingSenderId:"780897360959",appId:"1:780897360959:web:cd470d2a7afc01f4ab6c8a"};</script>
+<script>
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const app = $("#app"), layer = $("#layer");
+const S = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ar = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+function fmt(ms){
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+  return ar((h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"));
+}
+const gid = () => Math.random().toString(36).slice(2, 8);
+function roomCode(){ const a = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s = ""; for(let i = 0; i < 4; i++) s += a[Math.floor(Math.random() * a.length)]; return s; }
+function shuffle(a){ a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+let toastT;
+function toast(msg){
+  let t = $(".toast"); if(!t){ t = document.createElement("div"); t.className = "toast"; t.setAttribute("role", "status"); document.body.append(t); }
+  t.textContent = msg; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 2600);
+}
+function setHTML(id, html){ const el = document.getElementById(id); if(el && el._h !== html){ el._h = html; el.innerHTML = html; } }
+function setText(id, txt){ const el = document.getElementById(id); if(el && el.textContent !== txt) el.textContent = txt; }
+
+/* ================= question bank ================= */
+const CATS = { movies:"🎬 أفلام", emoji:"🍿 اعرف الفيلم من الإيموجي", football:"⚽ كورة", general:"🧠 معلومات عامة", religion:"🕌 أسئلة دينية", mix:"🎲 عشوائي" };
+const RAW = {
+  movies: [
+    ["e","مين بطل فيلم «اللمبي»؟",["محمد سعد","Mohamed Saad","Mohammed Saad"]],
+    ["e","مين بطل فيلم «عسل إسود»؟",["أحمد حلمي","حلمي","Ahmed Helmy","Helmy"]],
+    ["e","مين بطل فيلم «السفارة في العمارة»؟",["عادل إمام","الزعيم","Adel Emam","Adel Imam"]],
+    ["e","مين بطل فيلم «مرجان أحمد مرجان»؟",["عادل إمام","الزعيم","Adel Emam","Adel Imam"]],
+    ["e","مين بطل فيلم «بوحة»؟",["محمد سعد","Mohamed Saad"]],
+    ["e","مين بطل فيلم «إكس لارج»؟",["أحمد حلمي","حلمي","Ahmed Helmy","Helmy"]],
+    ["e","مين بطل فيلم «الناظر»؟",["علاء ولي الدين","Alaa Waly El Din","Alaa Wali El Din"]],
+    ["e","مين بطل فيلم «أمير البحار»؟",["محمد هنيدي","هنيدي","Mohamed Henedy","Henedy"]],
+    ["e","مين بطل فيلم «عسكر في المعسكر»؟",["محمد هنيدي","هنيدي","Mohamed Henedy","Henedy"]],
+    ["e","مين بطل فيلم «آسف على الإزعاج»؟",["أحمد حلمي","حلمي","Ahmed Helmy","Helmy"]],
+    ["e","مين بطل فيلم «كده رضا»؟",["أحمد حلمي","حلمي","Ahmed Helmy","Helmy"]],
+    ["e","مين بطل فيلم «اللي بالي بالك»؟",["محمد سعد","Mohamed Saad"]],
+    ["e","مين بطل فيلم «عريس من جهة أمنية»؟",["عادل إمام","الزعيم","Adel Emam","Adel Imam"]],
+    ["e","مين بطل فيلم «ظرف طارق»؟",["أحمد حلمي","حلمي","Ahmed Helmy","Helmy"]],
+    ["m","مين بطل فيلم «الجزيرة»؟",["أحمد السقا","السقا","Ahmed El Sakka","El Sakka","Sakka"]],
+    ["m","مين بطل فيلم «الممر»؟",["أحمد عز","Ahmed Ezz"]],
+    ["m","مين بطل فيلم «الفيل الأزرق»؟",["كريم عبد العزيز","Karim Abdel Aziz","Karim Abdelaziz"]],
+    ["m","مين بطل فيلم «تيتو»؟",["أحمد السقا","السقا","Ahmed El Sakka","El Sakka"]],
+    ["m","مين بطل فيلم «ولاد رزق»؟",["أحمد عز","Ahmed Ezz"]],
+    ["m","فيلم «ابن القنصل» بطولة خالد صالح و…؟",["أحمد السقا","السقا","Ahmed El Sakka","El Sakka"]],
+    ["m","مين بطل فيلم «حرب كرموز»؟",["أمير كرارة","Amir Karara","Ameer Karara"]],
+    ["m","مين بطل فيلم «بيت الروبي»؟",["كريم عبد العزيز","Karim Abdel Aziz"]],
+    ["m","مين بطل فيلم «الحريفة»؟",["نور النبوي","Nour El Nabawy","Nour Elnabawy"]],
+    ["m","فيلم كلاسيكي ١٩٩٢: مين بطل فيلم «الإرهاب والكباب»؟",["عادل إمام","الزعيم","Adel Emam","Adel Imam"]],
+    ["m","مين بطل فيلم «واحد من الناس»؟",["كريم عبد العزيز","Karim Abdel Aziz"]],
+    ["m","مين بطل فيلم «أبو علي»؟",["كريم عبد العزيز","Karim Abdel Aziz"]],
+    ["m","مين بطل فيلم «الباشا تلميذ»؟",["كريم عبد العزيز","Karim Abdel Aziz"]],
+    ["m","مين بطل فيلم «مافيا»؟",["أحمد السقا","السقا","Ahmed El Sakka","El Sakka"]],
+    ["m","مين بطل فيلم «الخلية»؟",["أحمد عز","Ahmed Ezz"]],
+    ["m","فيلم «كيرة والجن» بطولة كريم عبد العزيز و…؟",["أحمد عز","Ahmed Ezz"]],
+    ["m","مين بطل فيلم «التجربة الدنماركية»؟",["عادل إمام","الزعيم","Adel Emam","Adel Imam"]],
+    ["m","مين بطل فيلم «زكي شان»؟",["أحمد حلمي","حلمي","Ahmed Helmy","Helmy"]],
+    ["h","مين مخرج فيلم «الفيل الأزرق»؟",["مروان حامد","Marwan Hamed"]],
+    ["h","فيلم «عمارة يعقوبيان» مأخوذ عن رواية مين؟",["علاء الأسواني","الأسواني","Alaa Al Aswany","Alaa Al-Aswany","Aswany"]],
+    ["h","مين كتب رواية «الفيل الأزرق»؟",["أحمد مراد","Ahmed Mourad","Ahmed Murad"]],
+    ["h","مين مخرج فيلم «الكنز»؟",["شريف عرفة","Sherif Arafa"]],
+    ["h","فيلم «كيرة والجن» مأخوذ عن رواية اسمها إيه؟",["1919"]],
+    ["h","فيلم «جاءنا البيان التالي» بطولة محمد هنيدي و…؟",["حنان ترك","Hanan Turk"]],
+    ["h","مين مخرج فيلم «عمارة يعقوبيان»؟",["مروان حامد","Marwan Hamed"]],
+    ["h","مين لعب دور «زكي الدسوقي» في «عمارة يعقوبيان»؟",["عادل إمام","الزعيم","Adel Emam","Adel Imam"]],
+    ["h","فيلم «الممر» بيحكي عن أنهي حرب؟",["حرب الاستنزاف","الاستنزاف","War of Attrition"]],
+    ["h","مين مخرج فيلم «ولاد رزق»؟",["طارق العريان","Tarek Alarian","Tarek El Erian"]],
+    ["h","فيلم «بيبو وبشير» بطولة آسر ياسين و…؟",["منة شلبي","Mona Shalaby","Menna Shalabi"]]
+  ],
+  emoji: [
+    ["e","🐘💙",["الفيل الأزرق","The Blue Elephant","Blue Elephant","El Feel El Azraq"]],
+    ["e","🏝️🔫",["الجزيرة","El Gezira","The Island"]],
+    ["e","🍯⚫",["عسل إسود","عسل اسود","Asal Eswed","Black Honey"]],
+    ["e","👨‍🏫🏫",["الناظر","El Nazer","The Principal"]],
+    ["e","⚓👑🌊",["أمير البحار","Amir El Bihar","Prince of the Seas"]],
+    ["e","👕 XL",["إكس لارج","اكس لارج","X Large","XL"]],
+    ["e","🪖⛺",["عسكر في المعسكر","Askar Fel Moaskar"]],
+    ["e","🙏😣📞",["آسف على الإزعاج","Asef Ala El Ezaag","Sorry for the Disturbance"]],
+    ["m","🏛️ ⬅️ 🏢",["السفارة في العمارة","El Sefara Fel Emara","The Embassy in the Building"]],
+    ["m","🛣️🪖🇪🇬",["الممر","El Mamar","The Passage"]],
+    ["m","👦👦👦💰",["ولاد رزق","Welad Rizk","Sons of Rizk"]],
+    ["m","🔫🧞",["كيرة والجن","Kira and El Gin","Kira & El Gin"]],
+    ["m","💎📦🗺️",["الكنز","El Kenz","The Treasure"]],
+    ["m","⚽🔥👟🏙️",["الحريفة","El Harifa"]],
+    ["m","✉️👨",["ظرف طارق","Zarf Tarek"]],
+    ["m","🥋😎",["زكي شان","Zaki Chan"]],
+    ["m","💣🍢",["الإرهاب والكباب","Terrorism and Kebab","El Erhab wel Kabab"]],
+    ["m","🤵🕵️‍♂️💍",["عريس من جهة أمنية","Aris Men Geha Amneya"]],
+    ["m","🇩🇰🧪",["التجربة الدنماركية","The Danish Experience","The Danish Experiment"]],
+    ["h","🏢👴🏻📜",["عمارة يعقوبيان","The Yacoubian Building","Yacoubian Building","Omaret Yacoubian"]],
+    ["h","⚔️🏘️",["حرب كرموز","Harb Karmouz"]],
+    ["h","🤵📚",["الباشا تلميذ","El Basha Telmeez"]],
+    ["h","🦠🕵️",["الخلية","El Khaleya","The Cell"]],
+    ["h","🕴️🔫🎯",["مافيا","Mafia"]],
+    ["h","👨‍🦱🇺🇳 + 👥",["واحد من الناس","Wahed Men El Nas","One of the People"]]
+  ],
+  /* football: 4th field = era (o 1933–2000, a 2001–2010, b 2011–now); 5th = 1 for Egyptian football (max one per game) */
+  football: [
+    ["e","مين كسب كأس العالم ١٩٩٨؟",["فرنسا","France"],"o"],
+    ["e","بيليه كسب كأس العالم مع أنهي منتخب؟",["البرازيل","Brazil"],"o"],
+    ["e","يوهان كرويف من أنهي دولة؟",["هولندا","Netherlands","Holland"],"o"],
+    ["m","مارادونا سجّل هدف «يد الله» في كأس العالم سنة كام؟",["1986"],"o"],
+    ["m","مين كسب الكورة الذهبية سنة ١٩٩٨؟",["زيدان","زين الدين زيدان","Zidane","Zinedine Zidane"],"o"],
+    ["m","مانشستر يونايتد كسب الثلاثية التاريخية (الدوري والكأس ودوري الأبطال) سنة كام؟",["1999"],"o"],
+    ["m","مارادونا كسب الدوري الإيطالي مع أنهي نادي؟",["نابولي","Napoli"],"o"],
+    ["m","مين كسب كأس العالم ١٩٦٦؟",["إنجلترا","England"],"o"],
+    ["h","مين هداف كأس العالم ١٩٩٨؟",["دافور شوكر","شوكر","Davor Suker","Suker"],"o"],
+    ["m","مين سجّل هدف مصر في هولندا في كأس العالم ١٩٩٠؟",["مجدي عبد الغني","Magdi Abdelghani","Magdy Abdel Ghany"],"o",1],
+
+    ["e","مين كسب كأس العالم ٢٠١٠؟",["إسبانيا","Spain"],"a"],
+    ["e","مين كسب كأس العالم ٢٠٠٦؟",["إيطاليا","Italy"],"a"],
+    ["e","مين كسب كأس العالم ٢٠٠٢؟",["البرازيل","Brazil"],"a"],
+    ["e","كأس العالم ٢٠٠٦ اتلعب في أنهي دولة؟",["ألمانيا","Germany"],"a"],
+    ["e","مين كسب يورو ٢٠٠٨؟",["إسبانيا","Spain"],"a"],
+    ["e","كريستيانو رونالدو انتقل من مانشستر يونايتد لأنهي نادي سنة ٢٠٠٩؟",["ريال مدريد","الريال","Real Madrid"],"a"],
+    ["e","مين مدرب منتخب مصر في بطولات أفريقيا ٢٠٠٦ و٢٠٠٨ و٢٠١٠؟",["حسن شحاتة","المعلم","Hassan Shehata"],"a",1],
+    ["m","ميسي كسب أول كورة ذهبية سنة كام؟",["2009"],"a"],
+    ["m","زيدان أخد كارت أحمر في نهائي كأس العالم ٢٠٠٦ عشان نطح مين؟",["ماتيراتزي","ماتيرازي","Materazzi"],"a"],
+    ["m","مين كسب نهائي دوري أبطال أوروبا ٢٠٠٥ الشهير في إسطنبول؟",["ليفربول","Liverpool"],"a"],
+    ["m","مين مدرب برشلونة لما كسب السداسية سنة ٢٠٠٩؟",["جوارديولا","بيب جوارديولا","غوارديولا","Guardiola","Pep Guardiola"],"a"],
+    ["m","كاكا كسب الكورة الذهبية ٢٠٠٧ وهو بيلعب في أنهي نادي؟",["ميلان","إيه سي ميلان","Milan","AC Milan"],"a"],
+    ["m","إنتر ميلان كسب الثلاثية سنة ٢٠١٠ مع أنهي مدرب؟",["مورينيو","جوزيه مورينيو","Mourinho","Jose Mourinho"],"a"],
+    ["m","لاعب: سبورتنج لشبونة ← مانشستر يونايتد ← ريال مدريد. مين هو؟",["كريستيانو رونالدو","رونالدو","كريستيانو","Cristiano Ronaldo","Ronaldo","CR7"],"a"],
+    ["m","أنهي منتخب كسب يورو ٢٠٠٤ مفاجأة للكل؟",["اليونان","Greece"],"a"],
+    ["m","مين كسب الكورة الذهبية سنة ٢٠٠٨؟",["كريستيانو رونالدو","رونالدو","Cristiano Ronaldo","Ronaldo"],"a"],
+    ["m","أرسنال كسب الدوري الإنجليزي من غير ولا هزيمة (٢٠٠٤) مع أنهي مدرب؟",["فينجر","أرسين فينجر","Wenger","Arsene Wenger"],"a"],
+    ["m","مانشستر يونايتد كسب نهائي دوري الأبطال ٢٠٠٨ على أنهي نادي؟",["تشيلسي","Chelsea"],"a"],
+    ["h","مين كسب الكورة الذهبية سنة ٢٠٠٦؟",["كانافارو","فابيو كانافارو","Cannavaro","Fabio Cannavaro"],"a"],
+    ["h","لاعب: جريميو ← باريس سان جيرمان ← برشلونة ← ميلان. مين هو؟",["رونالدينيو","Ronaldinho"],"a"],
+    ["h","بورتو كسب دوري أبطال أوروبا ٢٠٠٤ مع أنهي مدرب؟",["مورينيو","جوزيه مورينيو","Mourinho"],"a"],
+    ["h","مين هداف كأس العالم ٢٠٠٢؟",["رونالدو","رونالدو البرازيلي","رونالدو نازاريو","Ronaldo","Ronaldo Nazario"],"a"],
+    ["h","لاعب: موناكو ← يوفنتوس ← أرسنال ← برشلونة. مين هو؟",["تييري هنري","هنري","Thierry Henry","Henry"],"a"],
+    ["h","لاعب: أياكس ← يوفنتوس ← إنتر ← برشلونة ← ميلان. مين هو؟",["إبراهيموفيتش","زلاتان","Ibrahimovic","Zlatan"],"a"],
+    ["h","رونالدينيو كسب الكورة الذهبية سنة كام؟",["2005"],"a"],
+    ["h","ميلان كسب نهائي دوري الأبطال ٢٠٠٧ على أنهي نادي؟",["ليفربول","Liverpool"],"a"],
+    ["h","مين كسب الكورة الذهبية سنة ٢٠٠٣؟",["نيدفيد","بافل نيدفيد","Nedved","Pavel Nedved"],"a"],
+
+    ["e","مين كسب كأس العالم ٢٠٢٢؟",["الأرجنتين","Argentina"],"b"],
+    ["e","مين كسب كأس العالم ٢٠١٨؟",["فرنسا","France"],"b"],
+    ["e","مين كسب كأس العالم ٢٠١٤؟",["ألمانيا","Germany"],"b"],
+    ["e","ميسي انتقل لأنهي نادي فرنسي سنة ٢٠٢١؟",["باريس سان جيرمان","باريس","PSG","Paris Saint-Germain","Paris"],"b"],
+    ["e","كريستيانو رونالدو انتقل سنة ٢٠٢٣ لأنهي نادي سعودي؟",["النصر","Al Nassr","Al-Nassr"],"b"],
+    ["e","إرلينج هالاند انتقل سنة ٢٠٢٢ لأنهي نادي إنجليزي؟",["مانشستر سيتي","السيتي","Manchester City","Man City","City"],"b"],
+    ["e","كيليان مبابي انتقل سنة ٢٠٢٤ لأنهي نادي؟",["ريال مدريد","الريال","Real Madrid"],"b"],
+    ["e","هاري كين انتقل سنة ٢٠٢٣ من توتنهام لأنهي نادي؟",["بايرن ميونخ","بايرن","Bayern Munich","Bayern"],"b"],
+    ["e","جود بيلينجهام انتقل سنة ٢٠٢٣ من دورتموند لأنهي نادي؟",["ريال مدريد","الريال","Real Madrid"],"b"],
+    ["e","مين كسب دوري أبطال أوروبا ٢٠٢٤؟",["ريال مدريد","الريال","Real Madrid"],"b"],
+    ["m","مين كسب الكورة الذهبية سنة ٢٠١٨؟",["مودريتش","لوكا مودريتش","Modric","Luka Modric"],"b"],
+    ["m","مين كسب الكورة الذهبية سنة ٢٠٢٢؟",["بنزيما","كريم بنزيما","Benzema","Karim Benzema"],"b"],
+    ["m","مين كسب الكورة الذهبية سنة ٢٠٢٤؟",["رودري","Rodri"],"b"],
+    ["m","مين كسب الكورة الذهبية سنة ٢٠٢١؟",["ميسي","ليونيل ميسي","Messi","Lionel Messi"],"b"],
+    ["m","ألمانيا كسبت البرازيل في نص نهائي كأس العالم ٢٠١٤ بكام؟",["7-1","سبعة واحد"],"b"],
+    ["m","لاعب: سالزبورج ← دورتموند ← مانشستر سيتي. مين هو؟",["هالاند","إرلينج هالاند","Haaland","Erling Haaland"],"b"],
+    ["m","لاعب: سانتوس ← برشلونة ← باريس سان جيرمان ← الهلال. مين هو؟",["نيمار","Neymar"],"b"],
+    ["m","لاعب: موناكو ← باريس سان جيرمان ← ريال مدريد. مين هو؟",["مبابي","كيليان مبابي","Mbappe","Kylian Mbappe"],"b"],
+    ["m","لاعب: ليل ← تشيلسي ← ريال مدريد، بلجيكي. مين هو؟",["هازارد","إيدين هازارد","Hazard","Eden Hazard"],"b"],
+    ["m","ليستر سيتي كسب الدوري الإنجليزي «المعجزة» سنة كام؟",["2016"],"b"],
+    ["m","مانشستر سيتي كسب الثلاثية سنة كام؟",["2023"],"b"],
+    ["m","مين كسب يورو ٢٠٢٤؟",["إسبانيا","Spain"],"b"],
+    ["m","مين كسب كوبا أمريكا ٢٠٢١؟",["الأرجنتين","Argentina"],"b"],
+    ["m","ريال مدريد كسب نهائي دوري الأبطال ٢٠٢٤ على أنهي نادي؟",["دورتموند","بوروسيا دورتموند","Dortmund","Borussia Dortmund"],"b"],
+    ["m","مين المدرب اللي كسب دوري الأبطال ٣ مرات ورا بعض مع ريال مدريد (٢٠١٦–٢٠١٨)؟",["زيدان","زين الدين زيدان","Zidane"],"b"],
+    ["m","مين هداف كأس العالم ٢٠٢٢؟",["مبابي","كيليان مبابي","Mbappe","Kylian Mbappe"],"b"],
+    ["m","محمد صلاح جه ليفربول سنة ٢٠١٧ من أنهي نادي؟",["روما","Roma","AS Roma"],"b",1],
+    ["h","ميسي كسب الكورة الذهبية كام مرة لحد ٢٠٢٣؟",["8","ثمانية","تمانية","eight"],"b"],
+    ["h","نهائي كأس العالم ٢٠٢٢ خلص الوقت الأصلي والإضافي بكام؟",["3-3","تلاتة تلاتة"],"b"],
+    ["h","مين مدرب ليستر سيتي لما كسب الدوري الإنجليزي ٢٠١٦؟",["رانييري","كلاوديو رانييري","Ranieri","Claudio Ranieri"],"b"],
+    ["h","لاعب: ليخ بوزنان ← دورتموند ← بايرن ميونخ ← برشلونة. مين هو؟",["ليفاندوفسكي","روبرت ليفاندوفسكي","Lewandowski","Robert Lewandowski"],"b"],
+    ["h","باير ليفركوزن كسب الدوري الألماني من غير ولا هزيمة (٢٠٢٤) مع أنهي مدرب؟",["تشابي ألونسو","ألونسو","شابي ألونسو","Xabi Alonso","Alonso"],"b"],
+    ["h","بايرن ميونخ كسب نهائي دوري الأبطال ٢٠٢٠ على أنهي نادي؟",["باريس سان جيرمان","باريس","PSG","Paris Saint-Germain"],"b"],
+    ["h","مين هداف الدوري الإنجليزي التاريخي؟",["آلان شيرر","شيرر","Alan Shearer","Shearer"],"b"],
+    ["h","لاعب: ريال سوسيداد ← أتلتيكو مدريد ← برشلونة ← أتلتيكو مدريد. مين هو؟",["جريزمان","أنطوان جريزمان","Griezmann","Antoine Griezmann"],"b"],
+    ["h","مين مدرب الأرجنتين لما كسبت كأس العالم ٢٠٢٢؟",["سكالوني","ليونيل سكالوني","Scaloni","Lionel Scaloni"],"b"],
+    ["h","نابولي كسب الدوري الإيطالي ٢٠٢٣ لأول مرة من أيام أنهي أسطورة؟",["مارادونا","Maradona"],"b"]
+  ],
+  general: [
+    ["e","عاصمة السعودية إيه؟",["الرياض","Riyadh"]],
+    ["e","أنهي كوكب بيتقال عليه «الكوكب الأحمر»؟",["المريخ","Mars"]],
+    ["e","أعلى جبل في العالم؟",["إيفرست","افرست","Everest","Mount Everest"]],
+    ["e","أسرع حيوان بري؟",["الفهد","الشيتا","Cheetah"]],
+    ["e","المجموعة الشمسية فيها كام كوكب؟",["8","ثمانية","تمانية","eight"]],
+    ["e","عاصمة اليابان إيه؟",["طوكيو","Tokyo"]],
+    ["e","السنة الكبيسة فيها كام يوم؟",["366"]],
+    ["e","أطول نهر في أفريقيا؟",["النيل","Nile","The Nile"]],
+    ["e","عاصمة فرنسا إيه؟",["باريس","Paris"]],
+    ["e","قوس قزح فيه كام لون؟",["7","سبعة","سبعه","seven"]],
+    ["e","أكبر محيط في العالم؟",["الهادي","المحيط الهادي","الهادئ","Pacific"]],
+    ["e","أكبر حيوان في العالم؟",["الحوت الأزرق","Blue Whale"]],
+    ["e","عاصمة إيطاليا إيه؟",["روما","Rome"]],
+    ["e","العنكبوت عنده كام رجل؟",["8","ثمانية","تمانية","eight"]],
+    ["e","أنهي حيوان بيتقال عليه «سفينة الصحراء»؟",["الجمل","Camel"]],
+    ["e","عاصمة الإمارات إيه؟",["أبوظبي","أبو ظبي","Abu Dhabi"]],
+    ["m","الرمز الكيميائي للدهب؟",["Au"]],
+    ["m","أكبر قارة في العالم؟",["آسيا","Asia"]],
+    ["m","جسم الإنسان البالغ فيه كام عضمة؟",["206"]],
+    ["m","أكبر كوكب في المجموعة الشمسية؟",["المشتري","Jupiter"]],
+    ["m","النبات بيمتص أنهي غاز عشان يعمل البناء الضوئي؟",["ثاني أكسيد الكربون","CO2","Carbon Dioxide"]],
+    ["m","مين أول إنسان مشي على القمر؟",["نيل أرمسترونج","أرمسترونج","Neil Armstrong","Armstrong"]],
+    ["m","مين كتب «روميو وجولييت»؟",["شكسبير","وليام شكسبير","Shakespeare","William Shakespeare"]],
+    ["m","أصغر دولة في العالم؟",["الفاتيكان","Vatican","Vatican City"]],
+    ["m","عاصمة تركيا إيه؟",["أنقرة","Ankara"]],
+    ["m","مين رسم لوحة الموناليزا؟",["دافنشي","ليوناردو دافنشي","دافينشي","Da Vinci","Leonardo da Vinci"]],
+    ["m","عاصمة ألمانيا إيه؟",["برلين","Berlin"]],
+    ["m","أصغر كوكب في المجموعة الشمسية؟",["عطارد","Mercury"]],
+    ["m","عملة اليابان اسمها إيه؟",["الين","ين","Yen"]],
+    ["m","الصيغة الكيميائية للمية؟",["H2O"]],
+    ["m","اللغة الرسمية في البرازيل؟",["البرتغالية","البرتغالي","Portuguese"]],
+    ["m","عاصمة إسبانيا إيه؟",["مدريد","Madrid"]],
+    ["m","أكبر صحرا حارة في العالم؟",["الصحراء الكبرى","الصحرا الكبرى","Sahara"]],
+    ["m","مين اخترع التليفون؟",["جراهام بيل","بيل","Graham Bell","Alexander Graham Bell","Bell"]],
+    ["m","نجيب محفوظ أخد جايزة نوبل في إيه؟",["الأدب","Literature"]],
+    ["m","أكتر دولة في عدد السكان في العالم دلوقتي؟",["الهند","India"]],
+    ["h","عاصمة أستراليا إيه؟",["كانبرا","Canberra"]],
+    ["h","الأخطبوط عنده كام قلب؟",["3","ثلاثة","تلاتة","three"]],
+    ["h","أطول عضمة في جسم الإنسان؟",["الفخذ","عظمة الفخذ","Femur"]],
+    ["h","المعدن اللي بيبقى سايل في درجة حرارة الأوضة؟",["الزئبق","Mercury"]],
+    ["h","عاصمة كندا إيه؟",["أوتاوا","Ottawa"]],
+    ["h","أول هبوط لإنسان على القمر كان سنة كام؟",["1969"]],
+    ["h","عاصمة البرازيل إيه؟",["برازيليا","Brasilia"]],
+    ["h","أعمق نقطة في المحيطات اسمها إيه؟",["خندق ماريانا","ماريانا","Mariana Trench","Mariana"]],
+    ["h","أكتر غاز موجود في الهوا؟",["النيتروجين","Nitrogen"]],
+    ["h","عاصمة نيوزيلندا إيه؟",["ويلينجتون","Wellington"]],
+    ["h","سور برلين وقع سنة كام؟",["1989"]],
+    ["h","مين اكتشف البنسلين؟",["فليمنج","ألكسندر فليمنج","Fleming","Alexander Fleming"]],
+    ["h","عاصمة سويسرا إيه؟",["برن","Bern"]],
+    ["h","أصغر عضمة في جسم الإنسان اسمها إيه؟",["الركاب","Stapes"]],
+    ["h","نجيب محفوظ أخد نوبل سنة كام؟",["1988"]]
+  ],
+  religion: [
+    ["e","الإسلام ليه كام ركن؟",["5","خمسة","خمسه","five"]],
+    ["e","القرآن فيه كام سورة؟",["114"]],
+    ["e","أول سورة في المصحف؟",["الفاتحة","Al-Fatiha","Fatiha","Al Fatihah"]],
+    ["e","أطول سورة في القرآن؟",["البقرة","Al-Baqarah","Baqarah"]],
+    ["e","مين خاتم الأنبياء والمرسلين؟",["محمد","سيدنا محمد","النبي محمد","Muhammad","Mohammed"]],
+    ["e","كام صلاة مفروضة في اليوم؟",["5","خمسة","خمسه","five"]],
+    ["e","المسلمين بيصوموا أنهي شهر؟",["رمضان","Ramadan"]],
+    ["e","الكعبة في أنهي مدينة؟",["مكة","مكة المكرمة","Mecca","Makkah"]],
+    ["e","النبي اللي الحوت بلعه؟",["يونس","سيدنا يونس","Yunus","Jonah"]],
+    ["e","النبي اللي بنى السفينة؟",["نوح","سيدنا نوح","Nuh","Noah"]],
+    ["e","أقصر سورة في القرآن؟",["الكوثر","Al-Kawthar","Kawthar"]],
+    ["e","القرآن فيه كام جزء؟",["30","تلاتين","ثلاثين","thirty"]],
+    ["m","الإيمان ليه كام ركن؟",["6","ستة","سته","six"]],
+    ["m","مين أول خليفة للمسلمين؟",["أبو بكر","أبو بكر الصديق","Abu Bakr"]],
+    ["m","أنهي سورة مش بتبدأ بالبسملة؟",["التوبة","براءة","At-Tawbah","Tawbah"]],
+    ["m","النبي اللي اتولد من غير أب؟",["عيسى","سيدنا عيسى","المسيح","Isa","Jesus"]],
+    ["m","مين اللي بيتقال عليه «أبو الأنبياء»؟",["إبراهيم","سيدنا إبراهيم","Ibrahim","Abraham"]],
+    ["m","أول غزوة كبيرة في الإسلام؟",["بدر","غزوة بدر","Badr"]],
+    ["m","الهجرة النبوية كانت سنة كام ميلادي؟",["622"]],
+    ["m","أول مسجد اتبنى في الإسلام؟",["قباء","مسجد قباء","Quba"]],
+    ["m","النبي اللي فهم كلام النملة؟",["سليمان","سيدنا سليمان","Sulaiman","Solomon"]],
+    ["m","الملاك اللي كان بينزل بالوحي؟",["جبريل","سيدنا جبريل","Jibreel","Gabriel"]],
+    ["m","الصحابي اللي اتلقب بـ«الفاروق»؟",["عمر","عمر بن الخطاب","Umar","Omar"]],
+    ["m","أول زوجة للنبي ﷺ؟",["خديجة","السيدة خديجة","خديجة بنت خويلد","Khadija"]],
+    ["m","النبي اللي اتلقب بـ«كليم الله»؟",["موسى","سيدنا موسى","Musa","Moses"]],
+    ["m","السورة اللي اسمها اسم ست؟",["مريم","سورة مريم","Maryam","Mary"]],
+    ["m","آية الكرسي في أنهي سورة؟",["البقرة","Al-Baqarah","Baqarah"]],
+    ["m","السورة اللي بتعدل تلت القرآن؟",["الإخلاص","Al-Ikhlas","Ikhlas"]],
+    ["m","مين أول مؤذن في الإسلام؟",["بلال","بلال بن رباح","Bilal"]],
+    ["m","الصحابي اللي اتلقب بـ«ذو النورين»؟",["عثمان","عثمان بن عفان","Uthman","Othman"]],
+    ["h","القرآن نزل على مدار كام سنة تقريبًا؟",["23","تلاتة وعشرين","ثلاثة وعشرين"]],
+    ["h","أطول آية في القرآن (آية الدَّين) في أنهي سورة؟",["البقرة","Al-Baqarah","Baqarah"]],
+    ["h","غزوة الخندق اسمها التاني إيه؟",["الأحزاب","غزوة الأحزاب","Al-Ahzab","Ahzab"]],
+    ["h","كام نبي اتذكر اسمه في القرآن؟",["25","خمسة وعشرين","خمسه وعشرين"]],
+    ["h","آخر غزوة غزاها النبي ﷺ؟",["تبوك","غزوة تبوك","Tabuk"]],
+    ["h","الصحابي اللي اتلقب بـ«أمين الأمة»؟",["أبو عبيدة","أبو عبيدة بن الجراح","Abu Ubaidah"]],
+    ["h","اسم «محمد» اتذكر في القرآن كام مرة؟",["4","أربعة","اربعه","four"]],
+    ["h","أنهي صلاة مفيهاش ركوع ولا سجود؟",["الجنازة","صلاة الجنازة","Janazah"]],
+    ["h","أول سورة نزلت على النبي ﷺ؟",["العلق","اقرأ","Al-Alaq","Alaq"]],
+    ["h","السورة اللي فيها سجدتين؟",["الحج","سورة الحج","Al-Hajj","Hajj"]]
+  ]
+};
+const QB = {}; const BYCAT = {};
+for(const cat in RAW){
+  BYCAT[cat] = [];
+  RAW[cat].forEach((q, i) => { const id = cat[0] + i; QB[id] = { id, cat, d:q[0], q:q[1], a:q[2], era:q[3] || "", eg:!!q[4] }; BYCAT[cat].push(id); });
+}
+/* split k questions into easy/medium/hard at 35/45/20 (largest remainder) */
+function diffSplit(k){
+  const ex = [k * .35, k * .45, k * .20], fl = ex.map(Math.floor);
+  let left = k - fl.reduce((a, b) => a + b, 0);
+  ex.map((v, i) => [v - fl[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if(left > 0){ fl[i]++; left--; } });
+  return fl;
+}
+/* football eras per game: [1933–2000, 2001–2010, 2011–now] */
+const ERA_MIX = { 10:[1,4,5], 15:[2,6,7], 20:[2,8,10] };
+function takeFrom(pool, d, k, recent, out){
+  const ids = shuffle(pool.filter(id => (!d || QB[id].d === d) && !out.includes(id)));
+  ids.sort((a, b) => (recent.has(a) ? 1 : 0) - (recent.has(b) ? 1 : 0));
+  for(const id of ids){
+    if(k <= 0) break;
+    if(QB[id].eg && out.some(x => QB[x].eg)) continue;   /* max one Egyptian-football question per game */
+    out.push(id); k--;
+  }
+}
+function pickQuestions(cat, n){
+  const recent = new Set(S.get("fh-recent", []));
+  const out = [];
+  if(cat === "football"){
+    const [o, a, b] = ERA_MIX[n] || ERA_MIX[10];
+    const pool = era => BYCAT.football.filter(id => QB[id].era === era);
+    takeFrom(pool("o"), null, o, recent, out);
+    [["a", a], ["b", b]].forEach(([era, k]) => {
+      const [e, m, h] = diffSplit(k);
+      takeFrom(pool(era), "e", e, recent, out); takeFrom(pool(era), "m", m, recent, out); takeFrom(pool(era), "h", h, recent, out);
+    });
+  } else {
+    const pool = cat === "mix" ? Object.keys(QB) : BYCAT[cat];
+    const [e, m, h] = diffSplit(n);
+    takeFrom(pool, "e", e, recent, out); takeFrom(pool, "m", m, recent, out); takeFrom(pool, "h", h, recent, out);
+  }
+  S.set("fh-recent", [...out, ...recent].slice(0, 200));
+  return shuffle(out);
+}
+
+/* ================= answer matching ================= */
+function norm(s){
+  s = String(s || "").toLowerCase().trim();
+  s = s.replace(/[ً-ٰٟـ]/g, "");
+  s = s.replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/ء/g, "")
+       .replace(/ظ/g, "ض").replace(/ذ/g, "د").replace(/ث/g, "ت").replace(/غ/g, "ج");
+  s = s.replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  s = s.replace(/[^\p{L}\p{N}\s]/gu, " ");
+  return s.split(/\s+/).filter(Boolean).map(w => (w.length > 3 && w.startsWith("ال")) ? w.slice(2) : w).join("");
+}
+function lev(a, b){
+  if(Math.abs(a.length - b.length) > 2) return 9;
+  const dp = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for(let i = 1; i <= a.length; i++){
+    let prev = dp[0]; dp[0] = i;
+    for(let j = 1; j <= b.length; j++){ const t = dp[j]; dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1)); prev = t; }
+  }
+  return dp[b.length];
+}
+function matchAns(user, accepted){
+  const u = norm(user); if(!u) return false;
+  for(const a of accepted){
+    const k = norm(a); if(!k) continue;
+    if(u === k) return true;
+    if(/^\d+$/.test(k)) continue;
+    if(k.length >= 3 && u.includes(k) && u.length <= k.length + 8) return true;
+    const d = lev(u, k);
+    if((k.length >= 4 && d <= 1) || (k.length >= 8 && d <= 2)) return true;
+  }
+  return false;
+}
+
+/* ================= account & wallet ================= */
+const GIFT_MS = 2 * 3600e3, GIFT_ADD = 2, GIFT_CAP = 3, AD_CD = 180e3, AD_ADD = 2, MAXC = 8, AD_SECONDS = 10, GUEST_TRIALS = 3;
+let ACC = S.get("fh-acc", null);           // {type:"google"|"guest", nm}
+let W = S.get("fh-w", null);               // google wallet {c, gift, ad}
+let TRIALS = S.get("fh-trials", GUEST_TRIALS);
+const isGuest = () => ACC && ACC.type === "guest";
+const NAME = () => (ACC && ACC.nm) || "";
+function ensureWallet(){ if(!W){ W = { c:5, gift:Date.now(), ad:0 }; S.set("fh-w", W); return true; } return false; }
+function canPlay(){ return isGuest() ? TRIALS >= 1 : (W && W.c >= 1); }
+function charge(){ if(isGuest()){ TRIALS = Math.max(0, TRIALS - 1); S.set("fh-trials", TRIALS); } else { W.c = Math.max(0, W.c - 1); S.set("fh-w", W); } renderChips(); }
+function refund(){ if(isGuest()){ TRIALS = Math.min(GUEST_TRIALS, TRIALS + 1); S.set("fh-trials", TRIALS); } else { W.c = Math.min(MAXC, W.c + 1); S.set("fh-w", W); } renderChips(); }
+function saveW(){ S.set("fh-w", W); renderChips(); }
+function renderChips(){
+  const c = $("#chips"); c.hidden = !ACC;
+  if(!ACC) return;
+  setText("whoName", (isGuest() ? "👤 " : "") + NAME());
+  setText("coinIc", isGuest() ? "🎮" : "🪙");
+  setText("coinN", isGuest() ? ar(TRIALS) + " تجربة" : ar(W ? W.c : 0));
+  $("#vipBtn").hidden = isGuest();
+}
+function giftTick(){
+  if(!ACC || isGuest() || !W) return;
+  const now = Date.now();
+  if(now - W.gift >= GIFT_MS){
+    const before = W.c;
+    if(W.c < GIFT_CAP) W.c = Math.min(GIFT_CAP, W.c + GIFT_ADD);
+    W.gift = now; saveW();
+    if(W.c > before) toast("🎁 جالك " + ar(W.c - before) + " كوين هدية");
+  }
+}
+function giftLine(){
+  if(isGuest()) return "👤 إنت داخل كضيف، معاك " + ar(TRIALS) + " جيمات تجربة. سجّل بجوجل وخد ٥ كوين 🪙";
+  if(!W) return "";
+  if(W.c >= GIFT_CAP) return "🎁 الهدية المجانية بتملا رصيدك لحد " + ar(GIFT_CAP) + " كوين بس";
+  return "🎁 هديتك الجاية (+" + ar(GIFT_ADD) + " كوين) بعد " + fmt(GIFT_MS - (Date.now() - W.gift));
+}
+function adState(){
+  if(W.c >= MAXC) return { ok:false, txt:"رصيدك مليان (" + ar(MAXC) + " كوين)" };
+  const left = AD_CD - (Date.now() - W.ad);
+  if(left > 0) return { ok:false, txt:"الإعلان الجاي متاح بعد " + fmt(left) + " ⏳" };
+  return { ok:true, txt:"▶ اتفرج على إعلان وخد " + ar(AD_ADD) + " كوين" };
+}
+function needPlay(){ if(isGuest()){ toast("خلصت جيمات التجربة. سجّل بجوجل وخد ٥ كوين"); openSheet("account"); } else { toast("محتاج كوين واحد"); openSheet("coins"); } }
+
+/* ================= lobby connection ================= */
+let roomApi = null, roomState = "connecting";
+/* Firebase Realtime Database adapter with the same shape as the room capability:
+   root.presence/onPeers/peers + root.join(name) -> {presence,onPeers,peers,leave}.
+   Each tab writes rooms/<name>/<id> = {p: JSON(presence), t: server time}; onDisconnect removes it. */
+const FIREBASE_CONFIG = window.FAHLAWA_FIREBASE || null;
+function fbRooms(){
+  const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(FIREBASE_CONFIG);
+  const db = app.database();
+  const myId = "p" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+  let offset = 0;
+  db.ref(".info/serverTimeOffset").on("value", s => { offset = s.val() || 0; });
+  function open(name){
+    const base = db.ref("rooms/" + name.replace(/[.#$\[\]\/]/g, "_"));
+    const mine = base.child(myId);
+    let pres = {}, peers = [], fns = [], closed = false, joined = false;
+    const handler = snap => {
+      const v = snap.val() || {}; const out = [];
+      for(const id in v){
+        let pr = {}; try{ pr = JSON.parse(v[id].p || "{}"); }catch(e){ pr = {}; }
+        if(!pr || typeof pr !== "object") pr = {};
+        const t = typeof v[id].t === "number" ? v[id].t - offset : Date.now();
+        out.push({ peer:id, sameTab:id === myId, updatedAt:t, presence:pr, kind:"viewer" });
+      }
+      peers = out;
+      fns.forEach(f => { try{ f.fn({ peers }); }catch(e){ console.error(e); } });
+    };
+    const write = () => {
+      if(closed) return Promise.resolve();
+      if(!joined){ joined = true; mine.onDisconnect().remove(); }
+      return mine.set({ p:JSON.stringify(pres), t:firebase.database.ServerValue.TIMESTAMP });
+    };
+    base.on("value", handler, () => { fns.forEach(f => f.onClose && f.onClose()); });
+    return {
+      presence(patch){ for(const k in patch){ if(patch[k] === null) delete pres[k]; else pres[k] = patch[k]; } return write(); },
+      onPeers(fn, onClose){ fns.push({ fn, onClose }); return () => { fns = fns.filter(f => f.fn !== fn); }; },
+      peers(){ return peers.slice(); },
+      leave(){ closed = true; base.off("value", handler); mine.onDisconnect().cancel(); return mine.remove(); }
+    };
+  }
+  const root = open("lobby");
+  root.join = async name => open(name);
+  return root;
+}
+(async () => {
+  let r = null;
+  await null;
+  try{
+    if(FIREBASE_CONFIG && window.firebase) r = fbRooms();
+    else r = await window.claude?.use?.("room");
+  }catch(e){ console.error(e); r = null; }
+  if(!r){ roomState = "off"; render(); return; }
+  roomApi = r; roomState = "on";
+  r.onPeers(() => { if(screen === "public") renderPublicList(); }, () => { roomApi = null; roomState = "off"; render(); });
+  render();
+})();
+setTimeout(() => { if(roomState === "connecting"){ roomState = "off"; render(); } }, 11000);
+
+/* ================= screens ================= */
+let screen = ACC ? "home" : "login";
+let loginMode = null;
+const draft = { nm:"", cat:"movies", n:10, tm:30, mx:8, pub:true };
+
+function setScr(v){ if(document.body.dataset.scr !== v) document.body.dataset.scr = v; }
+function render(){
+  renderChips();
+  if(screen !== "room") setScr(screen);
+  if(screen === "room"){ if(R){ R.key = ""; renderRoom(); } return; }
+  if(screen === "login") return renderLogin();
+  if(screen === "home") return renderHome();
+  if(screen === "create") return renderCreate();
+  if(screen === "join") return renderJoin();
+  if(screen === "public") return renderPublic();
+}
+function go(s){ screen = s; render(); window.scrollTo(0, 0); }
+
+function renderLogin(){
+  if(!loginMode){
+    app.innerHTML = `<div class="stack">
+      <div class="card hero"><div class="blob">🧠</div><div class="txt"><h1>أهلًا بيك في فهلوة!</h1><p>لعبة أسئلة بالرهان، تلعبها مع صحابك وكل واحد من موبايله.</p></div></div>
+      <div class="card stack">
+        <h2>سجّل دخولك</h2>
+        <button class="btn block google" id="gBtn" type="button"><span class="g">G</span> ادخل بحساب جوجل</button>
+        <p class="small muted center" style="margin:-4px 0 0">وخد ٥ كوين هدية 🪙 والهدية المجانية كل ساعتين</p>
+        <button class="btn block ghost" id="guestBtn" type="button">👤 ادخل كضيف</button>
+        <p class="small muted center" style="margin:-4px 0 0">${ar(GUEST_TRIALS)} جيمات تجربة من غير حساب</p>
+        <p class="note" style="margin:0"><span class="tag">نسخة تجريبية</span> الدخول بجوجل هنا شكلي عشان تشوف الفكرة. في النسخة الحقيقية هيفتحلك اختيار حساب جوجل بتاعك.</p>
+      </div></div>`;
+    $("#gBtn").onclick = () => { loginMode = "google"; renderLogin(); };
+    $("#guestBtn").onclick = () => { loginMode = "guest"; renderLogin(); };
+    return;
+  }
+  const g = loginMode === "google";
+  app.innerHTML = `<div class="stack">
+    <button class="back" id="bk" type="button">→ رجوع</button>
+    <div class="card stack">
+      <h2>${g ? "تم الدخول بجوجل ✅" : "الدخول كضيف 👤"}</h2>
+      <label class="f" for="nmIn">الاسم اللي هيظهر للاعيبة<input type="text" id="nmIn" maxlength="18" placeholder="مثلًا: عمر" autocomplete="nickname" value="${esc(NAME())}"></label>
+      <button class="btn block accent" id="nmGo" type="button">يلا نلعب 🚀</button>
+    </div></div>`;
+  $("#bk").onclick = () => { loginMode = null; renderLogin(); };
+  const done = () => {
+    const v = $("#nmIn").value.trim().slice(0, 18);
+    if(!v){ toast("اكتب اسمك الأول"); return; }
+    ACC = { type:g ? "google" : "guest", nm:v }; S.set("fh-acc", ACC);
+    if(g){ if(ensureWallet()) toast("🪙 خدت ٥ كوين هدية"); }
+    loginMode = null; go("home");
+  };
+  $("#nmGo").onclick = done; $("#nmIn").onkeydown = e => { if(e.key === "Enter") done(); };
+  $("#nmIn").focus();
+}
+
+function connNote(){
+  if(roomState === "on") return "";
+  if(roomState === "connecting") return `<p class="note" style="margin:0">جاري الاتصال باللاعيبة…</p>`;
+  return `<p class="note" style="margin:0">اللعب مع صحابك مش متاح في العرض ده. تقدر تعمل غرفة وتجرب اللعبة لوحدك.</p>`;
+}
+function renderHome(){
+  app.innerHTML = `<div class="stack">
+    <div class="card hero"><div class="blob">🧠</div><div class="txt"><h1>جاهز يا ${esc(NAME())}؟</h1><p>اكتب الإجابة، راهن على ثقتك، واللي يجمع أكتر نقط يكسب.</p></div></div>
+    <button class="big-btn primary" id="bCreate" type="button"><span class="ic">➕</span><span><b>اعمل غرفة</b><span class="s">تبقى إنت القائد وتختار الإعدادات</span></span></button>
+    <button class="big-btn" id="bJoin" type="button"><span class="ic">🔑</span><span><b>انضم بكود</b><span class="s">ادخل غرفة صحابك بالكود</span></span></button>
+    <button class="big-btn" id="bPub" type="button"><span class="ic">🌍</span><span><b>الغرف العامة</b><span class="s">العب مع ناس في غرف مفتوحة</span></span></button>
+    <p class="small muted center" id="giftLine" style="margin:0">${esc(giftLine())}</p>
+    ${connNote()}
+  </div>`;
+  $("#bCreate").onclick = () => go("create");
+  $("#bJoin").onclick = () => { if(roomState !== "on"){ toast("الانضمام محتاج اتصال باللاعيبة"); return; } go("join"); };
+  $("#bPub").onclick = () => { if(roomState !== "on"){ toast("الغرف العامة محتاجة اتصال باللاعيبة"); return; } go("public"); };
+}
+
+function seg(id, opts, val){
+  return `<div class="seg" role="group" id="${id}">${opts.map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${String(v) === String(val)}">${t}</button>`).join("")}</div>`;
+}
+function bindSeg(id, cb){
+  const el = document.getElementById(id); if(!el) return;
+  el.querySelectorAll("button").forEach(b => b.onclick = () => {
+    el.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false"));
+    b.setAttribute("aria-pressed", "true"); cb(b.dataset.v);
+  });
+}
+function settingsForm(d){
+  return `
+    <label class="f" for="sNm">اسم الغرفة<input type="text" id="sNm" maxlength="24" value="${esc(d.nm)}" placeholder="سهرة ${esc(NAME())}"></label>
+    <div class="f"><span>الغرفة</span>${seg("sCat", Object.entries(CATS), d.cat)}</div>
+    <div class="f"><span>عدد الأسئلة</span>${seg("sN", [[10,"١٠"],[15,"١٥"],[20,"٢٠"]], d.n)}</div>
+    <div class="f"><span>وقت كل سؤال</span>${seg("sTm", [[15,"١٥ ث"],[30,"٣٠ ث"],[45,"٤٥ ث"]], d.tm)}</div>
+    <label class="f" for="sMx">أقصى عدد لاعيبة<select id="sMx">${[2,3,4,5,6,8,10,12,15,20,25,30].map(n => `<option value="${n}" ${n === d.mx ? "selected" : ""}>${ar(n)} لاعيبة</option>`).join("")}</select></label>
+    <div class="f" id="pubF"><span>نوع الغرفة</span>${seg("sPub", [["1","🌍 عامة"],["0","🔒 خاصة"]], d.pub ? "1" : "0")}</div>`;
+}
+function bindSettings(d, onChange){
+  const ch = () => onChange && onChange();
+  $("#sNm").oninput = e => { d.nm = e.target.value.slice(0, 24); ch(); };
+  bindSeg("sCat", v => { d.cat = v; ch(); });
+  bindSeg("sN", v => { d.n = +v; ch(); });
+  bindSeg("sTm", v => { d.tm = +v; ch(); });
+  $("#sMx").onchange = e => { d.mx = +e.target.value; ch(); };
+  bindSeg("sPub", v => { d.pub = v === "1"; ch(); });
+}
+function renderCreate(){
+  app.innerHTML = `<div class="stack">
+    <button class="back" id="bk" type="button">→ رجوع</button>
+    <div class="card stack">
+      <h2>غرفة جديدة ✨</h2>
+      ${settingsForm(draft)}
+      <p class="small muted" style="margin:0">الصعوبة ثابتة في كل جيم: ٣٥٪ سهل، ٤٥٪ متوسط، ٢٠٪ صعب، والترتيب عشوائي.</p>
+      <button class="btn block accent" id="mk" type="button">اعمل الغرفة</button>
+    </div>
+  </div>`;
+  $("#bk").onclick = () => go("home");
+  bindSettings(draft);
+  $("#mk").onclick = () => {
+    const settings = { nm:(draft.nm.trim() || ("سهرة " + NAME())).slice(0, 24), cat:draft.cat, n:draft.n, tm:draft.tm, mx:draft.mx, pub:draft.pub, lk:false };
+    enterRoom(roomCode(), settings);
+  };
+}
+function renderJoin(){
+  app.innerHTML = `<div class="stack">
+    <button class="back" id="bk" type="button">→ رجوع</button>
+    <div class="card stack">
+      <h2>انضم بكود 🔑</h2>
+      <p class="muted" style="margin:0">اكتب الكود اللي صاحبك بعتهولك.</p>
+      <label class="f" for="cdIn"><span class="small muted">كود الغرفة</span><input type="text" id="cdIn" class="code-input" maxlength="4" placeholder="AB12" autocomplete="off" autocapitalize="characters"></label>
+      <button class="btn block accent" id="jn" type="button">ادخل</button>
+    </div>
+  </div>`;
+  $("#bk").onclick = () => go("home");
+  const j = () => { const c = $("#cdIn").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, ""); if(c.length !== 4){ toast("الكود ٤ حروف وأرقام"); return; } enterRoom(c, null); };
+  $("#jn").onclick = j; $("#cdIn").onkeydown = e => { if(e.key === "Enter") j(); };
+}
+function publicRooms(){
+  if(!roomApi) return [];
+  const seen = new Set(), out = [];
+  for(const p of roomApi.peers()){
+    const pub = p.presence && p.presence.pub;
+    if(!pub || typeof pub.c !== "string" || seen.has(pub.c)) continue;
+    seen.add(pub.c); out.push(pub);
+  }
+  return out;
+}
+function renderPublic(){
+  app.innerHTML = `<div class="stack">
+    <button class="back" id="bk" type="button">→ رجوع</button>
+    <div class="card stack">
+      <div class="row" style="justify-content:space-between"><h2>الغرف العامة 🌍</h2><button class="btn accent sm" id="quick" type="button">⚡ دخول سريع</button></div>
+      <div class="rooms" id="rooms"></div>
+    </div>
+  </div>`;
+  $("#bk").onclick = () => go("home");
+  $("#quick").onclick = () => {
+    const rs = publicRooms().filter(r => !r.lk && (r.k || 0) < (r.mx || 10));
+    rs.sort((a, b) => (a.s === "w" ? 0 : 1) - (b.s === "w" ? 0 : 1) || (b.k || 0) - (a.k || 0));
+    if(!rs.length){ toast("مفيش غرف فيها مكان دلوقتي، اعمل غرفة إنت"); return; }
+    enterRoom(rs[0].c, null);
+  };
+  $("#rooms").onclick = e => { const b = e.target.closest("[data-c]"); if(b && !b.disabled) enterRoom(b.dataset.c, null); };
+  renderPublicList();
+}
+function renderPublicList(){
+  const rs = publicRooms();
+  if(!rs.length){ setHTML("rooms", `<p class="muted center" style="margin:12px 0">مفيش غرف عامة شغالة دلوقتي. اعمل غرفة عامة وهتظهر هنا للناس.</p>`); return; }
+  setHTML("rooms", rs.map(r => {
+    const full = (r.k || 0) >= (r.mx || 10), lk = !!r.lk;
+    const pill = lk ? `<span class="pill x">🔒 مقفولة</span>` : full ? `<span class="pill x">⛔ مليانة</span>` : r.s === "w" ? `<span class="pill w">في الانتظار</span>` : `<span class="pill p">الجيم شغال</span>`;
+    return `<button class="room-row" type="button" data-c="${esc(r.c)}" ${full || lk ? "disabled" : ""}>
+      <span><b>${esc(CATS[r.cat] || "")} · ${esc(r.nm)}</b><span class="small muted">${ar(r.k || 0)}/${ar(r.mx || 10)} لاعيبة</span></span>${pill}</button>`;
+  }).join(""));
+}
+
+/* ================= game room ================= */
+let R = null;
+function plist(){
+  if(!R) return [];
+  if(R.solo) return [{ peer:"me", sameTab:true, presence:R.myP, updatedAt:R.myAt || Date.now() }];
+  return R.nr.peers().filter(p => p.kind === "viewer");
+}
+function setP(patch){
+  if(!R) return;
+  for(const k in patch){ if(patch[k] === null) delete R.myP[k]; else R.myP[k] = patch[k]; }
+  R.myAt = Date.now();
+  if(R.nr) R.nr.presence(patch).catch(() => {});
+}
+function nameOf(peer){
+  if(R && peer === R.me) return NAME();
+  const p = plist().find(x => x.peer === peer);
+  const n = p && p.presence && typeof p.presence.nm === "string" ? p.presence.nm.slice(0, 18) : "";
+  return n || "لاعب خرج";
+}
+
+async function enterRoom(code, settings){
+  if(R) leaveRoom(true);
+  let nr = null, solo = false;
+  if(roomApi){ try{ nr = await roomApi.join("fh-" + code.toLowerCase()); }catch(e){ nr = null; } }
+  if(!nr){
+    if(settings) solo = true;
+    else { toast("مقدرناش نوصل للغرفة، جرّب تاني"); return; }
+  }
+  R = { code, nr, solo, me:solo ? "me" : null, myP:{}, myAt:0, HS:null, amHost:false, dl:0, last:null, gone:0,
+        readyDl:Date.now() + 40000, g:null, sel:null, selKey:"", key:"", pub:"", checked:false, marked:{}, paid:S.get("fh-paid", {}) };
+  setP({ nm:NAME(), j:Date.now(), rd:false, rdl:40000 });
+  if(nr){
+    nr.onPeers(ch => { if(!R || R.nr !== nr) return; const m = ch.peers.find(p => p.sameTab); if(m) R.me = m.peer; sync(); },
+               () => { if(R && R.nr === nr){ toast("الاتصال بالغرفة اتقطع"); leaveRoom(); } });
+  }
+  if(settings){
+    R.amHost = true;
+    R.HS = Object.assign({ ep:1, ph:"lobby", g:gid(), qi:0, qs:[], sc:{}, pl:[], r:null, kk:[], pz:false, cx:false, hn:null }, settings);
+    if(solo) R.HS.pub = false;
+  }
+  screen = "room"; R.key = ""; render(); publishHost();
+  if(!settings){
+    const myR = R;
+    setTimeout(() => { if(R === myR && !hostInfo()){ toast("مفيش غرفة شغالة بالكود ده"); leaveRoom(); } }, 6000);
+  }
+}
+function leaveRoom(silent){
+  if(R){
+    const r = R; R = null;
+    if(r.nr) r.nr.leave().catch(() => {});
+    if(roomApi && r.pub) roomApi.presence({ pub:null }).catch(() => {});
+  }
+  closeSheet();
+  if(!silent) go("home");
+}
+
+/* ---- host election ---- */
+function validSt(st){ return st && typeof st === "object" && Array.isArray(st.pl) && Array.isArray(st.qs) && Array.isArray(st.kk) && st.sc && typeof st.sc === "object"; }
+function hostInfo(){
+  if(!R) return null;
+  if(R.amHost && R.HS) return { peer:R.me, st:R.HS, at:0, self:true };
+  let best = null;
+  for(const p of plist()){
+    const st = p.presence && p.presence.st;
+    if(p.sameTab || !validSt(st)) continue;
+    if(!best || st.ep > best.st.ep || (st.ep === best.st.ep && p.peer < best.peer)) best = { peer:p.peer, st, at:p.updatedAt };
+  }
+  return best;
+}
+function remMs(h){
+  if(!h) return 0;
+  if(h.self) return R.HS.pz ? (R.HS._pr || 0) : R.dl - Date.now();
+  return h.st.pz ? (h.st.rem || 0) : h.at + (h.st.rem || 0) - Date.now();
+}
+function becomeHost(st, rem){
+  R.amHost = true;
+  R.HS = Object.assign({}, st, { ep:(st.ep || 1) + 1, hn:null, sc:Object.assign({}, st.sc), pl:st.pl.slice(), kk:st.kk.slice() });
+  delete R.HS.rem;
+  R.HS._pr = Math.max(0, rem);
+  R.dl = Date.now() + Math.max(0, rem);
+  R.gone = 0; R.key = "";
+  publishHost();
+}
+function publishHost(){
+  if(!R || !R.amHost || !R.HS) return;
+  const H = R.HS;
+  const rem = H.pz ? (H._pr || 0) : Math.max(0, R.dl - Date.now());
+  const st = { ep:H.ep, ph:H.ph, g:H.g, qi:H.qi, qs:H.qs, sc:H.sc, pl:H.pl, r:H.r, kk:H.kk, pz:H.pz, cx:H.cx, hn:H.hn,
+               nm:H.nm, cat:H.cat, n:H.n, tm:H.tm, mx:H.mx, pub:H.pub, lk:H.lk, rem };
+  setP({ st });
+  updatePub();
+}
+function updatePub(){
+  if(!roomApi || !R || !R.amHost || R.solo) return;
+  const H = R.HS;
+  const pub = H.pub ? { c:R.code, nm:H.nm, cat:H.cat, k:plist().length, mx:H.mx, s:H.ph === "lobby" ? "w" : "p", lk:H.lk ? 1 : 0 } : null;
+  const sig = JSON.stringify(pub);
+  if(sig !== R.pub){ R.pub = sig; roomApi.presence({ pub }).catch(() => {}); }
+}
+
+/* ---- main loop ---- */
+const FW_MS = 15000, JUDGE_MS = 10000;
+function sync(){
+  if(!R) return;
+  const ps = plist(), now = Date.now();
+  if(!R.me) return;
+  if(R.amHost && !R.solo){
+    for(const p of ps){
+      const st = p.presence && p.presence.st;
+      if(validSt(st) && !p.sameTab && (st.ep > R.HS.ep || (st.ep === R.HS.ep && p.peer < R.me))){
+        R.amHost = false; R.HS = null; setP({ st:null });
+        if(roomApi && R.pub){ roomApi.presence({ pub:null }).catch(() => {}); R.pub = ""; }
+        break;
+      }
+    }
+  }
+  const h = hostInfo();
+  if(h && !h.self){
+    R.last = { st:h.st, rem:remMs(h), at:now }; R.gone = 0;
+    if(h.st.hn === R.me){ becomeHost(h.st, remMs(h)); toast("👑 إنت بقيت القائد"); }
+  } else if(!h && R.last && !R.amHost){
+    if(!R.gone) R.gone = now;
+    else if(now - R.gone > 2500){
+      const cands = ps.filter(p => !(p.presence && p.presence.st)).sort((a, b) => ((a.presence.j || 0) - (b.presence.j || 0)) || (a.peer < b.peer ? -1 : 1));
+      if(cands[0] && cands[0].sameTab){ becomeHost(R.last.st, R.last.rem - (now - R.last.at)); toast("👑 القائد خرج، وإنت بقيت القائد"); }
+    }
+  }
+  if(R && R.amHost) hostTick(ps, now);
+  if(R) clientTick(ps, now);
+  if(R) renderRoom();
+}
+const isFinal = st => st.qi === st.n - 1;
+function hostTick(ps, now){
+  const H = R.HS; let ch = false;
+  const live = new Set(ps.map(p => p.peer));
+  const pres = x => { const p = ps.find(q => q.peer === x); return (p && p.presence) || {}; };
+  if(H.ph === "lobby"){
+    const pl = ps.filter(p => !H.kk.includes(p.peer)).map(p => p.peer).slice(0, H.mx);
+    if(!pl.includes(R.me)) pl.unshift(R.me);
+    if(pl.join() !== H.pl.join()){ H.pl = pl; ch = true; }
+  } else if(H.ph === "q" || H.ph === "judge" || H.ph === "fw"){
+    for(const p of ps){
+      if(p.presence && p.presence.jn === H.g && !H.pl.includes(p.peer) && !H.kk.includes(p.peer) && H.qi < Math.floor(H.n / 2) && H.pl.length < H.mx){
+        H.pl = H.pl.concat(p.peer); H.sc = Object.assign({}, H.sc, { [p.peer]:0 }); ch = true;
+      }
+    }
+    if(!H.pz){
+      const act = H.pl.filter(x => live.has(x));
+      if(H.ph === "fw"){
+        const all = act.length > 0 && act.every(x => { const f = pres(x).fw; return f && f.g === H.g; });
+        if(all || now >= R.dl){ H.ph = "q"; R.dl = Date.now() + H.tm * 1000; publishHost(); return; }
+      } else if(H.ph === "q"){
+        const all = act.length > 0 && act.every(x => { const a = pres(x).a; return a && a.g === H.g && a.q === H.qi && a.s; });
+        if(all || now >= R.dl){ toJudge(ps); return; }
+      } else if(now >= R.dl){ nextQ(); return; }
+    }
+  }
+  if(ch) publishHost(); else updatePub();
+}
+function wagerOpts(n, used){
+  const u = new Set(used || []); const o = [];
+  for(let i = 1; i < n; i++) if(!u.has(i)) o.push(i);
+  return o.length ? o : [1];
+}
+function toJudge(ps){
+  const H = R.HS; const q = QB[H.qs[H.qi]]; const fin = isFinal(H); const r = {};
+  for(const x of H.pl){
+    const p = ps.find(z => z.peer === x); const pr = p ? p.presence : {};
+    const a = (pr.a && pr.a.g === H.g && pr.a.q === H.qi) ? pr.a : null;
+    let w;
+    if(fin){ const f = pr.fw && pr.fw.g === H.g ? pr.fw.w : 0; w = [0, H.n, 2 * H.n].includes(f) ? f : 0; }
+    else { const used = (pr.ug === H.g && Array.isArray(pr.u)) ? pr.u : []; const opts = wagerOpts(H.n, used); w = (a && opts.includes(a.w)) ? a.w : opts[0]; }
+    const ok = a && q ? (matchAns(a.t, q.a) ? 1 : 0) : 0;
+    r[x] = [ok, w, 0, ok];
+  }
+  H.r = r; H.ph = "judge"; R.dl = Date.now() + JUDGE_MS; publishHost();
+}
+function enterQuestion(H){
+  if(isFinal(H)){ H.ph = "fw"; R.dl = Date.now() + FW_MS; }
+  else { H.ph = "q"; R.dl = Date.now() + H.tm * 1000; }
+}
+function nextQ(){
+  const H = R.HS; const fin = isFinal(H); const sc = Object.assign({}, H.sc);
+  for(const x in (H.r || {})){ const [ok, w] = H.r[x]; sc[x] = (sc[x] || 0) + (ok ? w : (fin ? -w : 0)); }
+  H.sc = sc; H.r = null; H.qi++;
+  if(H.qi >= H.n) H.ph = "end"; else enterQuestion(H);
+  publishHost();
+}
+const host = {
+  start(){
+    const H = R.HS; const ps = plist();
+    if(!canPlay()){ needPlay(); return; }
+    const ready = ps.filter(p => H.pl.includes(p.peer) && (p.sameTab || (p.presence && p.presence.rd)));
+    H.pl = ready.map(p => p.peer);
+    H.qs = pickQuestions(H.cat, H.n); H.qi = 0; H.r = null; H.cx = false; H.pz = false;
+    H.sc = Object.fromEntries(H.pl.map(x => [x, 0]));
+    enterQuestion(H); publishHost();
+  },
+  next(){ nextQ(); },
+  skip(){ const H = R.HS; if(H.ph !== "q" && H.ph !== "fw") return; H.r = null; H.qi++; if(H.qi >= H.n) H.ph = "end"; else enterQuestion(H); publishHost(); toast("اتخطّينا السؤال"); },
+  end(){ const H = R.HS; H.cx = H.ph !== "end"; H.ph = "end"; H.pz = false; publishHost(); closeSheet(); },
+  again(){ const H = R.HS; Object.assign(H, { g:gid(), ph:"lobby", qi:0, qs:[], sc:{}, r:null, cx:false, pz:false }); publishHost(); },
+  pause(){ const H = R.HS; if(!H.pz){ H._pr = Math.max(0, R.dl - Date.now()); H.pz = true; } else { R.dl = Date.now() + (H._pr || 0); H.pz = false; } publishHost(); },
+  kick(x){ const H = R.HS; if(x === R.me) return; H.kk = H.kk.concat(x).slice(-10); H.pl = H.pl.filter(y => y !== x); publishHost(); toast("اتطرد " + nameOf(x)); },
+  transfer(x){
+    if(x === R.me || R.solo) return;
+    R.HS.hn = x; publishHost();
+    R.amHost = false; R.HS = null; R.key = "";
+    if(roomApi && R.pub){ roomApi.presence({ pub:null }).catch(() => {}); R.pub = ""; }
+    const myR = R; setTimeout(() => { if(R === myR && !R.amHost) setP({ st:null }); }, 4000);
+    closeSheet(); toast("القيادة اتنقلت لـ" + nameOf(x));
+  },
+  toggle(x){ const H = R.HS; if(H.ph !== "judge" || !H.r || !H.r[x]) return; const v = H.r[x].slice(); v[0] = v[0] ? 0 : 1; v[2] = v[0] !== v[3] ? 1 : 0; H.r = Object.assign({}, H.r, { [x]:v }); publishHost(); }
+};
+function clientTick(ps, now){
+  const h = hostInfo(); if(!h) return; const st = h.st;
+  if(st.kk.includes(R.me)){ toast("القائد طلّعك من الغرفة"); leaveRoom(); return; }
+  if(!R.checked && !h.self){
+    R.checked = true;
+    if(!st.pl.includes(R.me)){
+      if(st.lk){ toast("الغرفة دي مقفولة"); leaveRoom(); return; }
+      if(st.ph === "lobby" && ps.length > st.mx){ toast("الغرفة مليانة"); leaveRoom(); return; }
+    }
+  }
+  if(st.g !== R.g){
+    R.g = st.g; R.sel = null;
+    if(st.ph === "lobby"){ R.readyDl = now + 40000; setP({ rd:false, rdl:40000, a:null, jn:null, fw:null, u:[], ug:st.g }); }
+    else setP({ a:null, fw:null, u:[], ug:st.g });
+  }
+  if(st.ph === "lobby" && !h.self && !R.myP.rd && now >= R.readyDl && canPlay()) setP({ rd:true });
+  if(st.ph !== "lobby" && st.pl.includes(R.me) && !R.paid[st.g]){ R.paid[st.g] = 1; charge(); savePaid(); }
+  if(st.ph === "end" && st.cx && R.paid[st.g] === 1){ R.paid[st.g] = 2; refund(); savePaid(); toast("الجيم اتلغى، ورجعنالك اللي دفعته"); }
+  if(st.ph === "judge" && st.r && st.r[R.me] && !isFinal(st)){
+    const key = st.g + ":" + st.qi;
+    if(!R.marked[key]){ R.marked[key] = 1; const u = (R.myP.ug === st.g ? (R.myP.u || []) : []).concat(st.r[R.me][1]); setP({ u, ug:st.g }); }
+  }
+}
+function savePaid(){ const keys = Object.keys(R.paid).slice(-30); S.set("fh-paid", Object.fromEntries(keys.map(k => [k, R.paid[k]]))); }
+
+/* ---- room rendering ---- */
+function renderRoom(){
+  if(screen !== "room" || !R) return;
+  const h = hostInfo(); const st = h ? h.st : null;
+  const inPl = !!(st && R.me && st.pl.includes(R.me));
+  const key = !st ? "wait" : [st.ph, st.qi, st.g, R.amHost ? 1 : 0, inPl ? 1 : 0].join("|");
+  setScr(!st ? "lobby" : st.ph === "fw" || (st.ph === "q" && isFinal(st)) ? "fw" : st.ph);
+  if(key !== R.key){ R.key = key; app.innerHTML = roomHTML(h, st, inPl); bindRoom(st, inPl); }
+  updateRoom(h, st, inPl);
+  if(sheetKind === "host") updateSheet();
+}
+function roomTop(st){
+  return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap">
+    <div style="min-width:0"><h2 style="font-size:1.4rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(st ? st.nm : "الغرفة")}</h2>
+    <span class="small muted">${st ? esc(CATS[st.cat] || "") + " · " + ar(st.n) + " سؤال · " + ar(st.tm) + " ث" + (st.pub ? " · 🌍" : " · 🔒") : ""}</span></div>
+    <div class="row" style="flex-wrap:nowrap;flex:none">
+      ${R.amHost ? `<button class="btn ghost sm" id="hostBtn" type="button">⚙️ القائد</button>` : ""}
+      <button class="btn danger sm" id="leaveBtn" type="button">اخرج</button>
+    </div></div>`;
+}
+function qHead(st, cat){
+  return `<div class="qhead"><span class="small muted">سؤال ${ar(st.qi + 1)} من ${ar(st.n)} · ${esc(CATS[cat] || "")}</span><span class="timer" id="tmr"></span></div>
+    <div class="bar"><i style="width:${(st.qi / st.n) * 100}%"></i></div>`;
+}
+function roomHTML(h, st, inPl){
+  if(!st) return `<div class="card stack center"><h2>بندوّر على الغرفة… 🔎</h2><p class="muted" style="margin:0">كود ${esc(R.code)}</p><button class="btn ghost" id="leaveBtn" type="button">رجوع</button></div>`;
+  const top = roomTop(st);
+  if(st.ph === "lobby"){
+    const shareTxt = `تعالى العب معايا فهلوة 🧠 كود الغرفة: ${R.code}`;
+    return `<div class="stack">${top}
+      ${R.solo ? `<p class="note" style="margin:0">إنت في وضع التجربة لوحدك. ابدأ الجيم وجرّب الأسئلة والرهان.</p>` : `
+      <div class="card stack center">
+        <span class="small muted">كود الغرفة</span>
+        <div class="code-box">${esc(R.code)}</div>
+        <div class="row" style="justify-content:center">
+          <a class="btn good sm" href="https://wa.me/?text=${encodeURIComponent(shareTxt)}" target="_blank" rel="noopener">ابعته على واتساب</a>
+          <button class="btn ghost sm" id="copyBtn" type="button">انسخ الكود</button>
+        </div>
+      </div>`}
+      <div class="card stack">
+        <div class="row" style="justify-content:space-between"><h3>اللاعيبة</h3><span class="small muted" id="cnt"></span></div>
+        <ul class="plist" id="plist"></ul>
+      </div>
+      <div id="act"></div>
+    </div>`;
+  }
+  if(st.ph === "fw"){
+    const q = QB[st.qs[st.qi]] || {};
+    const body = inPl ? `
+      <p style="margin:0;font-weight:700">قبل ما تشوف السؤال: هتراهن بكام؟</p>
+      <div class="fw" id="fwBox">
+        <button type="button" data-w="0" aria-pressed="false"><b>${ar(0)}</b><span>أمان</span></button>
+        <button type="button" data-w="${st.n}" aria-pressed="false"><b>${ar(st.n)}</b><span>متوسط</span></button>
+        <button type="button" data-w="${2 * st.n}" aria-pressed="false"><b>${ar(2 * st.n)}</b><span>كله أو لا شيء</span></button>
+      </div>
+      <p class="small muted" style="margin:0">لو جاوبت صح تكسب رهانك، ولو غلطت تخسره. لو ماختارتش، رهانك هيبقى صفر.</p>
+      <p class="sent" id="fwSent" style="margin:0"></p>` : spectateBox(st);
+    return `<div class="stack">${top}
+      <div class="card stack">
+        ${qHead(st, q.cat)}
+        <div class="final">🔥 سؤال الحسم</div>
+        <p class="note" id="pzNote" style="margin:0" hidden>⏸️ القائد وقّف الجيم مؤقتًا</p>
+        ${body}
+        <p class="small muted center" id="subs" style="margin:0"></p>
+      </div></div>`;
+  }
+  if(st.ph === "q" || st.ph === "judge"){
+    const q = QB[st.qs[st.qi]] || { q:"…", a:[""] }; const fin = isFinal(st);
+    let body = "";
+    if(st.ph === "q"){
+      if(inPl){
+        if(fin){
+          const f = R.myP.fw && R.myP.fw.g === st.g ? R.myP.fw.w : 0;
+          body = `<div class="stack"><span>رهانك على سؤال الحسم: <span class="mywager">${ar([0, st.n, 2 * st.n].includes(f) ? f : 0)}</span></span>`;
+        } else {
+          const used = new Set((R.myP.ug === st.g ? R.myP.u : []) || []);
+          const opts = Array.from({ length:st.n - 1 }, (_, i) => i + 1);
+          body = `<div class="stack">
+            <span class="small muted">راهن على قد ثقتك (كل رقم مرة واحدة)</span>
+            <div class="wagers" id="wg">${opts.map(v => `<button type="button" data-w="${v}" class="${used.has(v) ? "used" : ""}" ${used.has(v) ? "disabled" : ""} aria-pressed="false">${ar(v)}</button>`).join("")}</div>`;
+        }
+        body += `<div id="ansBox"><div class="answer-line"><input type="text" id="ansIn" maxlength="60" placeholder="اكتب إجابتك" autocomplete="off"><button class="btn accent" id="sendBtn" type="button">أكّد</button></div></div>
+          ${fin ? "" : `<span class="small muted">لو ماختارتش رهان، هنختارلك أصغر رقم معاك.</span>`}</div>`;
+      } else body = spectateBox(st);
+    } else {
+      body = `<div class="correct">الإجابة الصح: ${esc(q.a[0])}</div>
+        <ul class="jl" id="jl"></ul>
+        ${R.amHost ? `<p class="small muted" style="margin:0">دوس على أي إجابة عشان تقلبها صح أو غلط.</p><button class="btn block accent" id="nextBtn" type="button">التالي ⏭️</button>` : ""}
+        ${!inPl ? spectateBox(st) : ""}`;
+    }
+    return `<div class="stack">${top}
+      <div class="card stack">
+        ${qHead(st, q.cat)}
+        ${fin ? `<div class="final">🔥 سؤال الحسم</div>` : ""}
+        ${q.cat === "emoji" ? `<p class="small muted" style="margin:0">اعرف الفيلم من الإيموجي 🍿</p><p class="qtext emo" style="margin:0">${esc(q.q)}</p>` : `<p class="qtext" style="margin:0">${esc(q.q)}</p>`}
+        <p class="note" id="pzNote" style="margin:0" hidden>⏸️ القائد وقّف الجيم مؤقتًا</p>
+        ${body}
+        <p class="small muted center" id="subs" style="margin:0"></p>
+      </div></div>`;
+  }
+  return `<div class="stack">${top}
+    <div class="card stack">
+      <h2>${st.cx ? "الجيم اتلغى" : "النتيجة النهائية 🏁"}</h2>
+      ${st.cx ? `<p class="small muted" style="margin:0">القائد أنهى الجيم بدري، واللي دفعه كل لاعب رجعله.</p>` : ""}
+      <ol class="rank" id="rank"></ol>
+      ${R.amHost ? `<button class="btn block accent" id="againBtn" type="button">جيم تاني 🔁</button>` : `<p class="small muted center" style="margin:0">مستنيين القائد يبدأ جيم تاني…</p>`}
+    </div></div>`;
+}
+function spectateBox(st){
+  const canJoin = st.qi < Math.floor(st.n / 2);
+  return `<div class="note stack" style="margin:0">${canJoin
+    ? `<span>الجيم شغال. تقدر تدخل دلوقتي وتبدأ من صفر نقط.</span><button class="btn accent" id="midJoin" type="button">ادخل الجيم (${isGuest() ? "جيم تجربة" : "١ كوين"})</button>`
+    : `<span>الجيم قرّب يخلص. تابع، وهتلعب الجيم الجاي معاهم من الأول.</span>`}</div>`;
+}
+function bindRoom(st, inPl){
+  const lb = $("#leaveBtn"); if(lb) lb.onclick = () => leaveRoom();
+  const hb = $("#hostBtn"); if(hb) hb.onclick = () => openSheet("host");
+  const cb = $("#copyBtn"); if(cb) cb.onclick = () => { try{ navigator.clipboard.writeText(R.code).then(() => toast("اتنسخ الكود"), () => toast("الكود: " + R.code)); }catch(e){ toast("الكود: " + R.code); } };
+  if(!st) return;
+  const fwBox = $("#fwBox");
+  if(fwBox){
+    const mine = R.myP.fw && R.myP.fw.g === st.g ? R.myP.fw.w : null;
+    const mark = w => { fwBox.querySelectorAll("button").forEach(x => { x.setAttribute("aria-pressed", String(+x.dataset.w === w)); x.disabled = true; }); setText("fwSent", "✓ رهانك " + ar(w) + ". مستنيين الباقيين وبعدين السؤال هيظهر"); };
+    if(mine != null) mark(mine);
+    fwBox.onclick = e => { const b = e.target.closest("[data-w]"); if(!b || b.disabled) return; const w = +b.dataset.w; setP({ fw:{ g:st.g, w } }); mark(w); };
+  }
+  const wg = $("#wg");
+  if(wg){
+    const sk = st.g + ":" + st.qi;
+    if(R.selKey !== sk){ R.selKey = sk; R.sel = null; }
+    if(R.sel != null) wg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.w === R.sel)));
+    wg.onclick = e => { const b = e.target.closest("[data-w]"); if(!b || b.disabled) return; R.sel = +b.dataset.w; wg.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); };
+  }
+  const ansIn = $("#ansIn");
+  if(ansIn){
+    const send = () => {
+      const t = ansIn.value.trim();
+      if(!t){ toast("اكتب إجابة الأول"); return; }
+      setP({ a:{ g:st.g, q:st.qi, t:t.slice(0, 60), w:isFinal(st) ? null : R.sel, s:1 } });
+      R.key = ""; renderRoom();
+    };
+    $("#sendBtn").onclick = send; ansIn.onkeydown = e => { if(e.key === "Enter") send(); };
+    const a = R.myP.a;
+    if(a && a.g === st.g && a.q === st.qi && a.s){
+      setHTML("ansBox", `<p class="sent" style="margin:0">✓ إجابتك اتبعتت: «${esc(a.t)}»${a.w != null ? " · رهان " + ar(a.w) : ""}</p>`);
+      if(wg) wg.querySelectorAll("button").forEach(x => { x.disabled = true; if(+x.dataset.w === a.w) x.setAttribute("aria-pressed", "true"); });
+    } else { setTimeout(() => { const i = $("#ansIn"); if(i) i.focus({ preventScroll:true }); }, 50); }
+  }
+  const nb = $("#nextBtn"); if(nb) nb.onclick = () => host.next();
+  const ab = $("#againBtn"); if(ab) ab.onclick = () => host.again();
+  const mj = $("#midJoin"); if(mj) mj.onclick = () => { if(!canPlay()){ needPlay(); return; } setP({ jn:st.g }); mj.disabled = true; mj.textContent = "بندخّلك…"; };
+  const jl = $("#jl"); if(jl && R.amHost) jl.onclick = e => { const b = e.target.closest("[data-p]"); if(b) host.toggle(b.dataset.p); };
+}
+function updateRoom(h, st, inPl){
+  if(!st) return;
+  const ps = plist();
+  const pres = x => { const p = ps.find(z => z.peer === x); return (p && p.presence) || {}; };
+  if(st.ph === "lobby"){
+    const rows = st.pl.map(x => {
+      const p = ps.find(z => z.peer === x); const pr = (p && p.presence) || {};
+      let s;
+      if(x === h.peer) s = `<span class="st ok">👑 القائد</span>`;
+      else if(pr.rd) s = `<span class="st ok">✅ مستعد</span>`;
+      else { const left = p ? (p.sameTab ? R.readyDl - Date.now() : p.updatedAt + (pr.rdl || 40000) - Date.now()) : 0; s = `<span class="st wait">⏳ باقي ${ar(Math.max(0, Math.ceil(left / 1000)))} ث</span>`; }
+      return `<li><span class="nm">${esc(nameOf(x))} ${x === R.me ? `<span class="me">(إنت)</span>` : ""}</span>${s}</li>`;
+    }).join("");
+    setHTML("plist", rows);
+    setText("cnt", ar(st.pl.length) + "/" + ar(st.mx));
+    let act;
+    if(R.amHost){
+      const others = st.pl.filter(x => x !== R.me);
+      const allReady = others.every(x => pres(x).rd);
+      act = `<button class="btn block accent" id="startBtn" type="button" ${allReady ? "" : "disabled"}>${allReady ? "ابدأ الجيم 🚀" : "مستنيين الكل يبقى مستعد…"}</button>`;
+    } else if(R.myP.rd){
+      act = `<p class="sent center" style="margin:0">✅ إنت مستعد. مستنيين القائد يبدأ.</p>`;
+    } else if(!canPlay()){
+      act = `<button class="btn block accent" id="needCoins" type="button">${isGuest() ? "خلصت جيمات التجربة، سجّل بجوجل" : "محتاج كوين عشان تلعب 🪙"}</button>`;
+    } else {
+      act = `<button class="btn block good" id="rdBtn" type="button">مستعد ✅ (باقي ${ar(Math.max(0, Math.ceil((R.readyDl - Date.now()) / 1000)))} ث)</button>`;
+    }
+    const actEl = document.getElementById("act");
+    if(actEl && actEl._h !== act){
+      actEl._h = act; actEl.innerHTML = act;
+      const sb = $("#startBtn"); if(sb) sb.onclick = () => host.start();
+      const rb = $("#rdBtn"); if(rb) rb.onclick = () => setP({ rd:true });
+      const nc = $("#needCoins"); if(nc) nc.onclick = needPlay;
+    }
+    return;
+  }
+  if(st.ph === "q" || st.ph === "judge" || st.ph === "fw"){
+    const rem = remMs(h);
+    const t = document.getElementById("tmr");
+    if(t){ const s = Math.max(0, Math.ceil(rem / 1000)); const tx = st.pz ? "⏸" : ar(s); if(t.textContent !== tx) t.textContent = tx; t.classList.toggle("low", !st.pz && s <= 5); }
+    const pz = document.getElementById("pzNote"); if(pz) pz.hidden = !st.pz;
+    if(st.ph === "fw"){
+      const done = st.pl.filter(x => { const f = pres(x).fw; return f && f.g === st.g; }).length;
+      setText("subs", "اختار رهانه " + ar(done) + " من " + ar(st.pl.length));
+    } else if(st.ph === "q"){
+      const done = st.pl.filter(x => { const a = pres(x).a; return a && a.g === st.g && a.q === st.qi && a.s; }).length;
+      setText("subs", "جاوب " + ar(done) + " من " + ar(st.pl.length));
+    } else {
+      setText("subs", st.pz ? "" : "المراجعة بتخلص بعد " + ar(Math.max(0, Math.ceil(rem / 1000))) + " ث");
+      const rows = st.pl.map(x => {
+        const v = st.r && st.r[x]; if(!v) return "";
+        const a = pres(x).a;
+        const txt = a && a.g === st.g && a.q === st.qi ? a.t : "—";
+        const inner = `<span><b>${esc(nameOf(x))}</b>${x === R.me ? ` <span class="me">(إنت)</span>` : ""} · رهان ${ar(v[1])} ${v[2] ? `<span class="edited">✏️ القائد عدّلها</span>` : ""}</span>
+          <span class="v">${v[0] ? "✅" : "❌"}</span><span class="ans">«${esc(txt)}»</span>`;
+        return `<li class="${v[0] ? "ok" : "no"}">${R.amHost ? `<button type="button" data-p="${esc(x)}">${inner}</button>` : `<div>${inner}</div>`}</li>`;
+      }).join("");
+      setHTML("jl", rows);
+    }
+    return;
+  }
+  if(st.ph === "end"){
+    const order = st.pl.slice().sort((a, b) => (st.sc[b] || 0) - (st.sc[a] || 0));
+    setHTML("rank", order.map(x => `<li><span class="nm">${esc(nameOf(x))}${x === R.me ? " (إنت)" : ""}</span><span class="pts">${ar(st.sc[x] || 0)}</span></li>`).join(""));
+  }
+}
+
+/* ================= sheets & overlays ================= */
+let sheetKind = null;
+function openSheet(kind){ sheetKind = kind; layer.innerHTML = sheetHTML(); bindSheet(); updateSheet(true); }
+function closeSheet(){ sheetKind = null; layer.innerHTML = ""; }
+function sheetHTML(){
+  let inner = "";
+  const head = t => `<div class="sheet-head"><h2>${t}</h2><button class="x" id="sx" type="button" aria-label="إغلاق">✕</button></div>`;
+  if(sheetKind === "coins"){
+    inner = head("رصيدك") + `
+      <div class="balance">🪙 <span id="balN"></span></div>
+      <button class="btn block accent" id="adBtn" type="button"></button>
+      <p class="small muted center" id="giftL" style="margin:0"></p>
+      <table class="rules"><tbody>
+        <tr><td>كل جيم</td><td>−١ كوين</td></tr>
+        <tr><td>مشاهدة إعلان (كل ٣ دقايق)</td><td>+٢ كوين</td></tr>
+        <tr><td>هدية مجانية كل ساعتين (لحد ٣)</td><td>+٢ كوين</td></tr>
+        <tr><td>أقصى رصيد</td><td>٨ كوين</td></tr>
+        <tr><td>جيم اتلغى</td><td>الكوين يرجع</td></tr>
+      </tbody></table>`;
+  } else if(sheetKind === "account"){
+    inner = head("حسابك") + `
+      <p style="margin:0"><b>${esc(NAME())}</b> · ${isGuest() ? "👤 ضيف" : "حساب جوجل ✅"}</p>
+      ${isGuest() ? `<p class="muted" style="margin:0">معاك ${ar(TRIALS)} جيمات تجربة. سجّل بجوجل عشان تاخد ٥ كوين، وهدية كل ساعتين، وتدخل الترتيب والجوايز.</p>
+        <button class="btn block google" id="upBtn" type="button"><span class="g">G</span> سجّل بجوجل وخد ٥ كوين</button>` : ""}
+      <button class="btn block ghost" id="outBtn" type="button">تسجيل الخروج</button>`;
+  } else if(sheetKind === "vip"){
+    inner = head("👑 فهلوة VIP") + `
+      <p style="margin:0">قريب: العب من غير إعلانات وكوينز مفتوحة. الاشتراك هيبقى بفودافون كاش من جوه اللعبة، وفيه أكواد هدايا.</p>
+      <p class="note" style="margin:0">مش متاح في النسخة التجريبية دي.</p>`;
+  } else if(sheetKind === "host"){
+    inner = head("⚙️ تحكم القائد") + `<div id="hostBody" class="stack"></div>`;
+  }
+  return `<div class="sheet-bg" id="sbg"><div class="sheet" role="dialog" aria-modal="true">${inner}</div></div>`;
+}
+function bindSheet(){
+  const bg = $("#sbg"); if(bg) bg.onclick = e => { if(e.target === bg) closeSheet(); };
+  const sx = $("#sx"); if(sx) sx.onclick = closeSheet;
+  const ad = $("#adBtn"); if(ad) ad.onclick = () => { if(adState().ok) playAd(); };
+  const up = $("#upBtn"); if(up) up.onclick = () => { ACC = { type:"google", nm:ACC.nm }; S.set("fh-acc", ACC); const fresh = ensureWallet(); closeSheet(); render(); toast(fresh ? "🪙 أهلًا! خدت ٥ كوين هدية" : "✅ رجعت لحسابك"); };
+  const out = $("#outBtn"); if(out) out.onclick = () => { if(R) leaveRoom(true); ACC = null; S.set("fh-acc", null); closeSheet(); loginMode = null; go("login"); };
+}
+function updateSheet(force){
+  if(sheetKind === "coins"){
+    setText("balN", ar(W.c) + " / " + ar(MAXC));
+    const s = adState(); const b = $("#adBtn"); if(b){ if(b.textContent !== s.txt) b.textContent = s.txt; b.disabled = !s.ok; }
+    setText("giftL", giftLine());
+  } else if(sheetKind === "host"){
+    if(!R || !R.amHost){ closeSheet(); return; }
+    const H = R.HS; const body = document.getElementById("hostBody"); if(!body) return;
+    const ps = plist();
+    const sig = JSON.stringify([H.ph, H.pz, ps.map(p => p.peer + (p.presence.nm || ""))]);
+    if(!force && body._sig === sig) return; body._sig = sig;
+    let html = "";
+    if(H.ph === "lobby"){
+      html += `<div class="stack">${settingsForm(H)}
+        <div class="f"><span>قفل الغرفة</span>${seg("sLk", [["0","🔓 مفتوحة"],["1","🔒 مقفولة"]], H.lk ? "1" : "0")}</div></div>`;
+    } else if(H.ph !== "end"){
+      html += `<div class="row"><button class="btn ghost sm" id="hPause" type="button">${H.pz ? "▶ كمّل" : "⏸ وقّف مؤقتًا"}</button>
+        ${H.ph === "q" || H.ph === "fw" ? `<button class="btn ghost sm" id="hSkip" type="button">⏭ تخطّى السؤال</button>` : ""}
+        <button class="btn danger sm" id="hEnd" type="button">إنهاء الجيم</button></div>`;
+    }
+    const others = ps.filter(p => !p.sameTab);
+    html += `<h3>اللاعيبة</h3>` + (others.length ? `<ul class="plist">${others.map(p => `<li><span class="nm">${esc(nameOf(p.peer))}</span>
+      <span class="row" style="flex-wrap:nowrap"><button class="btn ghost sm" type="button" data-tr="${esc(p.peer)}">👑 قائد</button><button class="btn danger sm" type="button" data-kk="${esc(p.peer)}">طرد</button></span></li>`).join("")}</ul>` : `<p class="muted small" style="margin:0">لسه محدش دخل غيرك.</p>`);
+    body.innerHTML = html;
+    if(H.ph === "lobby"){
+      bindSettings(H, () => publishHost());
+      bindSeg("sLk", v => { H.lk = v === "1"; publishHost(); });
+      if(R.solo){ const pf = document.getElementById("pubF"); if(pf) pf.hidden = true; }
+    }
+    const hp = $("#hPause"); if(hp) hp.onclick = () => host.pause();
+    const hs = $("#hSkip"); if(hs) hs.onclick = () => host.skip();
+    const he = $("#hEnd"); if(he) he.onclick = () => host.end();
+    body.querySelectorAll("[data-kk]").forEach(b => b.onclick = () => host.kick(b.dataset.kk));
+    body.querySelectorAll("[data-tr]").forEach(b => b.onclick = () => host.transfer(b.dataset.tr));
+  }
+}
+function playAd(){
+  closeSheet();
+  const ov = document.createElement("div"); ov.className = "ad"; ov.setAttribute("role", "dialog");
+  let left = AD_SECONDS;
+  ov.innerHTML = `<small>إعلان</small><h2>جرّبت غرفة الكورة ⚽؟</h2><p style="margin:0">اعمل غرفة وابعت الكود لصحابك على واتساب، ووريهم مين الفهلوي فيكم.</p><div class="cd" id="adCd">${ar(left)}</div><small>هتاخد ${ar(AD_ADD)} كوين لما الإعلان يخلص</small>`;
+  document.body.append(ov);
+  const t = setInterval(() => {
+    left--; const cd = document.getElementById("adCd"); if(cd) cd.textContent = ar(Math.max(0, left));
+    if(left <= 0){
+      clearInterval(t); ov.remove();
+      const before = W.c; W.c = Math.min(MAXC, W.c + AD_ADD); W.ad = Date.now(); saveW();
+      toast("🪙 خدت " + ar(W.c - before) + " كوين");
+    }
+  }, 1000);
+}
+
+$("#coinBtn").onclick = () => { if(isGuest()) openSheet("account"); else openSheet("coins"); };
+$("#userBtn").onclick = () => openSheet("account");
+$("#vipBtn").onclick = () => openSheet("vip");
+
+setInterval(() => {
+  giftTick();
+  if(screen === "room") sync();
+  else if(screen === "home") setText("giftLine", giftLine());
+  else if(screen === "public") renderPublicList();
+  if(sheetKind === "coins") updateSheet();
+}, 250);
+
+render();
+</script>
