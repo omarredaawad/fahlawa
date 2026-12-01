@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>فهلوة · لعبة أسئلة جماعية</title>
+<title>فهلوة</title>
 <meta name="description" content="فهلوة: لعبة أسئلة جماعية بالرهان، العبها مع صحابك من موبايلك.">
 <meta name="theme-color" content="#8B3DFF">
 <link rel="manifest" href="manifest.webmanifest">
@@ -322,8 +322,9 @@ table.rules td:last-child{text-align:left;font-weight:800;white-space:nowrap}
 .hbar{display:grid;grid-template-columns:7.5em 1fr auto;gap:8px;align-items:center;font-size:.88rem}
 .hbar .tr{height:14px;border-radius:8px;background:var(--card2);border:2px solid var(--ol);overflow:hidden}
 .hbar .tr i{display:block;height:100%;background:var(--rainbow)}
-.arow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:2.5px solid var(--ol);border-radius:16px;background:var(--card2)}
+.arow{color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 10px;border:2.5px solid var(--ol);border-radius:16px;background:var(--card2)}
 .arow .grow{flex:1;min-width:8em}
+.arow .muted{color:var(--muted)}
 .tag{display:inline-block;font-size:.72rem;font-weight:800;background:linear-gradient(135deg,var(--pink),var(--purple));color:#fff;border-radius:8px;padding:0 7px;border:2px solid var(--ol)}
 .note{font-size:.875rem;color:var(--muted);background:var(--card2);border:2.5px dashed var(--line);border-radius:16px;padding:10px 12px}
 .stage-note{font-size:.875rem;color:#3B2D72;background:rgba(255,255,255,.93);border:3px solid var(--ol);border-radius:16px;padding:10px 12px;box-shadow:0 4px 0 var(--ol)}
@@ -343,6 +344,11 @@ table.rules td:last-child{text-align:left;font-weight:800;white-space:nowrap}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
 @media (max-width:380px){.tiles{grid-template-columns:1fr 1fr}.tile b{font-size:1.1rem}.seg.icons{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.banner.ct-soon{background:linear-gradient(135deg,#7B3FE4,#E0409A);color:#fff}
+.banner.ct-live{background:linear-gradient(135deg,#FF3B5C,#FF8A00);color:#fff}
+.banner.ct-done{background:linear-gradient(135deg,var(--green),var(--teal));color:#fff}
+.banner .small{opacity:.95;margin-top:2px}
+.banner .btn.ghost{color:inherit;border-color:currentColor;background:transparent;box-shadow:none}
 </style>
 
 </head><body data-scr="login">
@@ -630,7 +636,7 @@ const isStaff = () => isOwner() || !!(ADM && ADM.on);
 const NAME = () => isGuest() ? (GUEST.nm || "ضيف") : ((U && U.nm) || (ME && ME.nm) || "لاعب");
 const AV = () => isGuest() ? (GUEST.av || "😎") : ((U && U.av) || "🦊");
 const PHOTO = () => (!isGuest() && U && U.usePh && safeUrl(U.ph)) || "";
-const isVip = () => !isGuest() && U && U.vip && U.vip.until > now();
+const isVip = () => !!(!isGuest() && U && U.vip && U.vip.until > now());
 const trials = () => GUEST.trials == null ? C().trials : GUEST.trials;
 const coins = () => isGuest() ? trials() : ((U && U.c) || 0);
 let BAN = false;
@@ -684,7 +690,13 @@ function signInGoogle(){
 function signInGuest(nm, av){
   GUEST.nm = String(nm || "").trim().slice(0, 16) || "ضيف"; GUEST.av = av || "😎"; saveGuest();
   if(auth.currentUser && auth.currentUser.isAnonymous){ onAuth(auth.currentUser); return; }
-  auth.signInAnonymously().catch(e => toast(e && e.code === "auth/operation-not-allowed" ? "دخول الضيف مش متفعّل في Firebase (Anonymous)" : "مقدرناش ندخلك، جرّب تاني", 5000));
+  auth.signInAnonymously().catch(e => {
+    const c = (e && e.code) || "";
+    if(c === "auth/operation-not-allowed" || c === "auth/admin-restricted-operation") return toast("دخول الضيف مقفول: لازم تفعّل Anonymous في Firebase ← Authentication ← Sign-in method", 7000);
+    if(c === "auth/network-request-failed") return toast("النت ضعيف، جرّب تاني", 4000);
+    if(c === "auth/too-many-requests") return toast("محاولات كتير، استنى دقيقة وجرّب تاني", 5000);
+    toast("مقدرناش ندخلك كضيف (" + c.replace("auth/", "") + ")", 6000);
+  });
 }
 function signOut(){ leaveRoomQuiet(); if(auth) auth.signOut(); ME = null; U = null; ADM = null; go("login"); }
 
@@ -853,18 +865,21 @@ async function roomPeek(code){
   const vals = await Promise.all(parts.map(p => ref("rooms/" + code + "/" + p).once("value").then(s => s.val())));
   const v = {}; parts.forEach((p, i) => v[p] = vals[i]); return v.meta ? v : null;
 }
-async function createRoom(set){
-  if(!canPlay()) return needPlay();
+const roomFree = () => !!(R && R.meta && R.meta.free);
+async function createRoom(set, opt = {}){
+  if(!set.free && !opt.spec && !canPlay()) return needPlay();
+  const extra = {}; if(set.ct) extra.ct = set.ct; if(set.free) extra.free = true;
   let code = "";
   for(let i = 0; i < 6; i++){
     code = Array.from(crypto.getRandomValues(new Uint8Array(4)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
-    const r = await ref("rooms/" + code + "/meta").transaction(m => m ? undefined : { nm:set.nm, ic:set.ic, col:set.col, cat:set.cat, n:set.n, tm:set.tm, mx:set.mx, pub:set.pub, lk:false, host:ME.uid, created:now() }).catch(() => null);
+    const r = await ref("rooms/" + code + "/meta").transaction(m => m ? undefined : { nm:set.nm, ic:set.ic, col:set.col, cat:set.cat, n:set.n, tm:set.tm, mx:set.mx, pub:set.pub, lk:false, host:ME.uid, created:now(), ...extra }).catch(() => null);
     if(r && r.committed) break; code = "";
   }
   if(!code) return toast("حصلت مشكلة، جرّب تاني");
   await ref("rooms/" + code + "/game").set({ g:1, ph:"lobby", qi:0, n:set.n, tm:set.tm, cat:set.cat });
   SFX.play("open");
-  enterRoom(code, { created:true });
+  enterRoom(code, { created:true, spec:!!opt.spec });
+  return code;
 }
 async function joinRoom(code, spec = false){
   code = String(code || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
@@ -882,7 +897,7 @@ async function joinRoom(code, spec = false){
   }
   if(!spec && !already && v.game && v.game.ph !== "lobby" && v.game.ph !== "end"){
     if(!(v.meta.pub && v.game.qi < v.game.n / 2)){ toast("الجيم بدأ، هتدخل كمشاهد 👀"); spec = true; }
-    else if(!canPlay()) return needPlay();
+    else if(!v.meta.free && !canPlay()) return needPlay();
   }
   enterRoom(code, { spec, jn:(!spec && v.game && v.game.ph !== "lobby" && v.game.ph !== "end") ? v.game.g : null });
 }
@@ -892,25 +907,34 @@ function enterRoom(code, opt = {}){
         refs:[], sel:null, selKey:"", key:"", joinedAt:Date.now(), chatOpen:false, unread:0, lastMsgId:"", recorded:{}, hostSince:0, hostGone:0, lastLive:"", soundKey:"", subKeyRef:null, ansRef:null, resRef:null, fwRef:null, lastSend:0 };
   const base = "rooms/" + code + "/";
   const me = ref(base + "players/" + ME.uid);
+  let joined = false;
   me.once("value").then(s => {
     const old = s.val() || {};
-    const p = { nm:NAME(), av:AV(), ph:PHOTO(), on:true, j:old.j || now(), rd:!!old.rd, spec:!!opt.spec, vip:isVip() };
+    const p = { nm:NAME(), av:AV(), ph:PHOTO() || "", on:true, j:old.j || now(), rd:!!old.rd, spec:!!opt.spec, vip:isVip(), gs:!!isGuest() };
     if(opt.jn) p.jn = opt.jn;
     me.onDisconnect().update({ on:false });
-    return me.update(p);
-  }).catch(() => toast("مقدرناش ندخلك الغرفة"));
+    return me.update(p).then(() => { joined = true; listenChat(); });
+  }).catch(e => { console.error(e); toast("مقدرناش ندخلك الغرفة، جرّب تاني"); });
+  /* phones drop the connection when the screen sleeps or you switch apps: mark me online again every time it comes back */
+  const conn = ref(".info/connected");
+  const onConn = s => { if(!s.val() || !R || R.code !== code || !joined) return; me.onDisconnect().update({ on:false }); me.update({ on:true }).catch(() => {}); };
+  conn.on("value", onConn);
   const on = (path, ev, fn) => { const r = ref(base + path); r.on(ev, fn, () => {}); R.refs.push([r, ev, fn]); return r; };
   on("meta", "value", s => { if(!R) return; R.meta = s.val(); if(!R.meta){ toast("الغرفة اتقفلت"); leaveRoomQuiet(); go("home"); return; } roomChanged(); });
   on("game", "value", s => { if(!R) return; R.game = s.val(); gameChanged(); });
   on("players", "value", s => { if(!R) return; R.players = s.val() || {}; roomChanged(); });
   on("mutes", "value", s => { if(!R) return; R.mutes = s.val() || {}; });
   on("kicked", "value", s => { if(!R) return; R.kicked = s.val() || {}; if(R.kicked[R.me]){ toast("القائد طردك من الغرفة"); leaveRoomQuiet(); go("home"); } });
+  /* the chat is readable only by people in the room, so start listening after my player record is saved */
+  const listenChat = () => { if(!R || R.code !== code) return;
   const chatRef = ref(base + "chat").limitToLast(80);
   const add = s => { if(!R) return; const m = Object.assign({ id:s.key }, s.val()); R.chat.push(m); if(R.chat.length > 120) R.chat.shift();
     if(m.u !== R.me && R.joinedAt < (m.at || 0) + 2000){ if(!R.chatOpen){ R.unread++; SFX.play("msg"); } } renderChat(); };
   const chg = s => { if(!R) return; const i = R.chat.findIndex(m => m.id === s.key); if(i >= 0){ R.chat[i] = Object.assign({ id:s.key }, s.val()); renderChat(); } };
-  chatRef.on("child_added", add); chatRef.on("child_changed", chg);
-  R.refs.push([chatRef, "child_added", add], [chatRef, "child_changed", chg]);
+  const fail = () => setTimeout(() => { if(R && R.code === code){ R.chat = []; listenChat(); } }, 1500);   /* retry if access was not ready yet */
+  chatRef.on("child_added", add, fail); chatRef.on("child_changed", chg, () => {});
+  R.refs.push([chatRef, "child_added", add], [chatRef, "child_changed", chg]); };
+  R.refs.push([conn, "value", onConn]);
   S.set("fh-last", { code, at:now() });
   screen = "room"; R.key = ""; render();
 }
@@ -924,7 +948,9 @@ function leaveRoomQuiet(){
   if(r.meta && r.meta.host === r.me){
     if(others.length){ const next = others.filter(u => !r.players[u].spec).sort((a, b) => (r.players[a].j || 0) - (r.players[b].j || 0))[0] || others[0]; ref(base + "meta/host").set(next); ref("live/" + r.code).onDisconnect().cancel(); }
   }
-  if(!others.length){ ref("rooms/" + r.code).remove().catch(() => {}); ref("live/" + r.code).remove().catch(() => {}); }
+  /* only the leader closes the room, and only when nobody else is in it; everyone else just removes themselves */
+  const iAmHost = r.meta && r.meta.host === r.me;
+  if(iAmHost && !others.length){ ref("live/" + r.code).remove().catch(() => {}); ref("rooms/" + r.code).remove().catch(() => {}); }
   else { const me = ref(base + "players/" + r.me); me.onDisconnect().cancel(); me.remove().catch(() => {}); }
   S.del("fh-last");
   closeChat();
@@ -944,14 +970,14 @@ let REJOIN = null;
 function gameChanged(){
   const g = R.game; if(!g){ roomChanged(); return; }
   /* results of this game */
-  if(R.resG !== g.g){ R.resRef && R.resRef.off(); R.resG = g.g; R.res = {}; R.resRef = ref("rooms/" + R.code + "/res/" + g.g); R.resRef.on("value", s => { if(!R) return; R.res = s.val() || {}; maybeRecord(); updateRoom(); }); }
+  if(R.resG !== g.g){ R.resRef && R.resRef.off(); R.resG = g.g; R.res = {}; R.resRef = ref("rooms/" + R.code + "/res/" + g.g); R.resRef.on("value", s => { if(!R) return; R.res = s.val() || {}; maybeRecord(); contestSave(); updateRoom(); }); }
   if(R.fwG !== g.g){ R.fwRef && R.fwRef.off(); R.fwG = g.g; R.fw = {}; R.fwRef = ref("rooms/" + R.code + "/fw/" + g.g); R.fwRef.on("value", s => { if(!R) return; R.fw = s.val() || {}; }); }
   /* submissions of the current question */
   const k = K();
   if(R.subKey !== k){ R.subKeyRef && R.subKeyRef.off(); R.subKey = k; R.sub = {}; R.subKeyRef = ref("rooms/" + R.code + "/sub/" + k); R.subKeyRef.on("value", s => { if(!R) return; R.sub = s.val() || {}; syncAnsListener(); updateRoom(); }); }
   syncAnsListener();
   /* coins */
-  if(g.ph !== "lobby" && inPl()) charge(R.code + ":" + g.g + ":" + (R.meta && R.meta.created));
+  if(g.ph !== "lobby" && inPl() && !roomFree()) charge(R.code + ":" + g.g + ":" + (R.meta && R.meta.created));
   if(g.cx) refund(R.code + ":" + g.g + ":" + (R.meta && R.meta.created));
   /* sounds per phase */
   const sk = g.g + "|" + g.ph + "|" + g.qi;
@@ -962,7 +988,7 @@ function gameChanged(){
     if((g.ph === "q" || g.ph === "fw") && R.chatOpen && inPl()) closeChat();   /* get the chat out of the way when it's time to answer */
   }
   R.soundKey = sk;
-  maybeRecord();
+  maybeRecord(); contestSave();
   roomChanged();
 }
 /* answers of a question are readable once I submitted or the question is over (enforced by the database rules too) */
@@ -1054,7 +1080,7 @@ const host = {
   start(){
     const g = R.game, m = R.meta;
     const ready = onlinePlayers().filter(u => u === R.me || R.players[u].rd);
-    if(!ready.includes(R.me) && !canPlay()) return needPlay();
+    if(ready.includes(R.me) && !roomFree() && !canPlay()) return needPlay();
     if(!ready.length) return toast("مفيش لاعيبة جاهزة");
     const cat = m.cat, n = m.n, tm = m.tm;
     const qs = pickQuestions(cat, n).map(q => ({ id:q.id, cat:q.cat, d:q.d, q:q.q, img:q.img || "", x:encA(q.a) }));
@@ -1097,11 +1123,11 @@ function submitAnswer(text){
   ref("rooms/" + R.code).update(upd).then(() => SFX.play("click")).catch(() => toast("الإجابة ماتسلّمتش، جرّب تاني"));
 }
 function pickFinal(w){ const g = R.game; if(!g || g.ph !== "fw" || !inPl() || R.fw[R.me] != null) return; R.fw[R.me] = w; ref("rooms/" + R.code + "/fw/" + g.g + "/" + R.me).set(w).catch(() => {}); SFX.play("click"); renderRoom(); }
-function setReady(v){ if(v && !canPlay()) return needPlay(); ref("rooms/" + R.code + "/players/" + R.me + "/rd").set(v); SFX.play("click"); }
+function setReady(v){ if(v && !roomFree() && !canPlay()) return needPlay(); ref("rooms/" + R.code + "/players/" + R.me + "/rd").set(v); SFX.play("click"); }
 function autoReady(){
   if(!R || !R.game || R.game.ph !== "lobby") return;
   const p = P(R.me); if(!p || p.rd || p.spec || amHost()) return;
-  if(Date.now() - R.joinedAt >= AUTO_READY_MS && canPlay()) setReady(true);
+  if(Date.now() - R.joinedAt >= AUTO_READY_MS && (roomFree() || canPlay())) setReady(true);
 }
 function maybeRecord(){
   const g = R.game; if(!g || g.ph !== "end" || g.cx || !inPl() || R.recorded[g.g]) return;
@@ -1316,7 +1342,7 @@ function roomAction(a, el){
     case "leave": return leaveRoom();
     case "start": return host.start();
     case "ready": return setReady(!(P(R.me) || {}).rd);
-    case "play": if(!canPlay()) return needPlay(); return ref("rooms/" + R.code + "/players/" + R.me).update({ spec:false, rd:false });
+    case "play": if(!roomFree() && !canPlay()) return needPlay(); return ref("rooms/" + R.code + "/players/" + R.me).update({ spec:false, rd:false });
     case "lock": return host.toggleLock();
     case "settings": return openSheet("roomSettings");
     case "copy": return copyText(el.dataset.v);
@@ -1407,7 +1433,7 @@ function homeScreen(){
     <div class="card hero"><div class="blob">${PHOTO() ? `<img src="${esc(PHOTO())}" alt="" style="width:100%;height:100%;border-radius:50%;object-fit:cover" referrerpolicy="no-referrer">` : esc(AV())}</div>
       <div class="txt"><h1>أهلاً يا ${esc(NAME())} 👋</h1>
       ${isGuest() ? `<p>إنت ضيف · سجّل بجوجل عشان تحفظ مستواك</p>` : `<p>${L.cur.ic} ${L.cur.nm} · ${ar(xp)} XP${L.nx ? " · الجاي: " + L.nx.nm : ""}</p><div class="lvl-bar"><i style="width:${L.pct}%"></i></div>`}</div></div>
-    ${rj}${ct}
+    ${rj}${contestCard()}${ct}
     <p class="stage-note">${esc(giftLine())}</p>
     <div class="tiles">
       ${tile("create", "🎉", "اعمل غرفة", "وابعت الكود لصحابك", "#FF3DA5", "#8B3DFF")}
@@ -1877,6 +1903,7 @@ async function adminAction(a, el){
   const d = el.dataset; const done = (m = "تمام ✅") => { toast(m); loadAdmin(); };
   const fail = e => toast("مسموحش أو حصلت مشكلة: " + ((e && e.code) || ""));
   try{
+  if(typeof CT_ACT !== "undefined" && CT_ACT[a]){ await CT_ACT[a](el); return; }
   switch(a){
     case "atab": AD.tab = d.t; AD.search = ""; render(); return;
     case "uCoins": { const n = parseInt(prompt("كام كوين؟ (ممكن بالسالب)", "5"), 10); if(!n) return; await ref("users/" + d.u + "/c").transaction(c => Math.max(0, (c || 0) + n)); return done(); }
@@ -1933,6 +1960,154 @@ function bindAdmin(){
   b.addEventListener("click", e => { const s = e.target.closest("#nd button"); if(s){ $$("#nd button").forEach(x => x.setAttribute("aria-pressed", String(x === s))); } });
 }
 
+/* ================= contests & prizes (run by the owner from the admin panel) ================= */
+let CT = {};
+if(FB_OK) ref("contests").on("value", s => { CT = s.val() || {}; if(screen === "home") render(); if(screen === "admin" && AD.tab === "contest") loadAdmin(); }, () => {});
+const untilTxt = ms => { ms = Math.max(0, ms); const d = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5), m = Math.ceil(ms % 36e5 / 6e4);
+  return d ? ar(d) + " يوم" + (h ? " و" + ar(h) + " ساعة" : "") : h ? ar(h) + " ساعة" + (m ? " و" + ar(m) + " دقيقة" : "") : ar(Math.max(1, m)) + " دقيقة"; };
+const fmtDate = t => new Date(t).toLocaleString("ar-EG", { weekday:"long", day:"numeric", month:"long", hour:"numeric", minute:"2-digit" });
+/* the contest players should hear about right now */
+function featuredContest(){
+  const list = Object.keys(CT).map(id => Object.assign({ id }, CT[id])).filter(c => c && c.t);
+  const t = now();
+  const live = list.filter(c => c.room && !c.out && !c.off).sort((a, b) => a.at - b.at)[0];
+  if(live) return { c:live, kind:"live" };
+  const soon = list.filter(c => !c.out && !c.off && c.at > t - 2 * 3600e3).sort((a, b) => a.at - b.at)[0];
+  if(soon) return { c:soon, kind:"soon" };
+  const done = list.filter(c => c.out && t - (c.out.at || 0) < 3 * 864e5).sort((a, b) => b.out.at - a.out.at)[0];
+  if(done) return { c:done, kind:"done" };
+  return null;
+}
+function contestCard(){
+  const f = featuredContest(); if(!f) return "";
+  const { c, kind } = f; const key = c.id + ":" + kind;
+  if(S.get("fh-ct-x", "") === key) return "";
+  const x = `<button class="btn xs ghost" data-a="ctHide" data-k="${esc(key)}" aria-label="إخفاء">✕</button>`;
+  const prize = c.prize ? `<div class="small">🎁 الجايزة: <b>${esc(c.prize)}</b></div>` : "";
+  if(kind === "live") return `<div class="banner ct-live"><span class="bi">🔴</span><div style="flex:1"><b>المسابقة شغالة دلوقتي: ${esc(c.t)}</b>${prize}</div><button class="btn xs white" data-a="ctJoin" data-c="${esc(c.room)}">ادخل 🏆</button></div>`;
+  if(kind === "soon"){ const left = c.at - now();
+    return `<div class="banner ct-soon"><span class="bi">🏆</span><div style="flex:1"><b>مسابقة: ${esc(c.t)}</b>${prize}
+      <div class="small">${left > 0 ? "⏳ بعد " + untilTxt(left) + " · " + esc(fmtDate(c.at)) : "⏳ هتبدأ خلال دقايق"}</div>${c.d ? `<div class="small">${esc(c.d)}</div>` : ""}</div>${x}</div>`; }
+  return `<div class="banner ct-done"><span class="bi">🎉</span><div style="flex:1"><b>الفايز في «${esc(c.t)}»: ${esc(c.out.winN || "")}</b><div class="small">ألف مبروك! استنّوا المسابقة الجاية 🔥</div></div>${x}</div>`;
+}
+/* a gentle reminder: one small toast a day per contest (and once when it goes live) — never a popup */
+function contestNudge(){
+  if(!ME || screen !== "home") return;
+  const f = featuredContest(); if(!f || f.kind === "done") return;
+  const key = f.c.id + ":" + f.kind + ":" + (f.kind === "live" ? "" : dayKey());
+  if(S.get("fh-ct-n", "") === key) return; S.set("fh-ct-n", key);
+  setTimeout(() => toast(f.kind === "live" ? "🔴 مسابقة «" + f.c.t + "» شغالة دلوقتي! ادخل من الرئيسية" : "🏆 فيه مسابقة «" + f.c.t + "» بعد " + untilTxt(f.c.at - now()) + (f.c.prize ? " · الجايزة: " + f.c.prize : ""), 5000), 1500);
+}
+/* the host of a contest room saves the final standings */
+function contestSave(){
+  if(!R || !R.meta || !R.meta.ct || !amHost() || !R.game) return;
+  const g = R.game; if(g.ph !== "end" || g.cx || R.ctSaved === g.g || !Object.keys(R.res).length) return;
+  R.ctSaved = g.g;
+  const rows = pl().map(u => [u, scoreOf(u)]).sort((a, b) => b[1] - a[1]);
+  const res = {}; rows.forEach(([u, s], i) => { const p = P(u) || {}; res[u] = { n:String(p.nm || "لاعب").slice(0, 20), av:p.av || "🙂", s, r:i + 1, gs:!!p.gs }; });
+  const w = rows[0];
+  ref("contests/" + R.meta.ct + "/out").set({ res, win:w ? w[0] : "", winN:w ? res[w[0]].n : "", at:TS(), room:R.code }).then(() => toast("🏆 نتيجة المسابقة اتحفظت في لوحة الإدارة")).catch(() => {});
+}
+/* prize messages the admin sends to a player */
+let NOTE_REF = null;
+function listenNotes(){
+  if(NOTE_REF){ NOTE_REF.off(); NOTE_REF = null; }
+  if(!ME || isGuest()) return;
+  NOTE_REF = ref("notes/" + ME.uid);
+  NOTE_REF.on("child_added", s => { const n = s.val() || {}; if(!n.t) return;
+    if(screen === "room") toast(n.t, 6000); else openSheet("note", n.t);
+    SFX.play("ach"); confetti(70); s.ref.remove().catch(() => {}); }, () => {});
+}
+SHEETS.note = t => sheetWrap("🎁 هدية من الإدارة", `<div class="balance" style="font-size:3rem">🎁</div><p class="center" style="font-size:1.15rem;font-weight:800">${esc(t)}</p><button class="btn block green" data-a="close">تمام 😍</button>`);
+const _afterLoginCt = afterLogin;
+afterLogin = function(){ _afterLoginCt(); listenNotes(); setTimeout(contestNudge, 800); };
+
+/* ---------- admin: contests + prizes ---------- */
+ATABS.splice(ATABS.findIndex(t => t[0] === "mods"), 0, ["contest", "🏆 مسابقات وجوايز", () => isOwner() || can("rooms") || can("vip") || can("users")]);
+const canCt = () => isOwner() || can("rooms"), canPrize = () => isOwner() || can("vip") || can("users");
+let LBP = "mp";
+const lbPeriods = () => ({ mp:["الشهر اللي فات", "m/" + prevMonth()], m:["الشهر ده", "m/" + monthKey()], wp:["الأسبوع اللي فات", "w/" + weekKey(Date.now() - 7 * 864e5)], w:["الأسبوع ده", "w/" + weekKey()] });
+ADMIN_TABS.contest = async function(){
+  const list = Object.keys(CT).map(id => Object.assign({ id }, CT[id])).sort((a, b) => b.at - a.at);
+  const prizes = canPrize() ? (await once("prizes") || {}) : {};
+  const cats = playableCats();
+  const dt = new Date(Date.now() + 4 * 864e5); dt.setMinutes(0, 0, 0);
+  const local = new Date(dt.getTime() - dt.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+  let html = "";
+  if(canCt()) html += `<div class="card stack"><span class="ribbon-t" style="--c:var(--orange)">➕ مسابقة جديدة</span>
+    <label class="f">اسم المسابقة<input type="text" id="ctT" maxlength="30" placeholder="مثلاً: بطولة الكورة الكبرى"></label>
+    <label class="f">الجايزة<input type="text" id="ctP" maxlength="60" placeholder="مثلاً: شهر VIP + ١٠٠ جنيه رصيد"></label>
+    <label class="f">تفاصيل (اختياري)<input type="text" id="ctD" maxlength="120" placeholder="مثلاً: الأول بس اللي بياخد الجايزة"></label>
+    <label class="f">ميعادها<input type="datetime-local" id="ctAt" value="${local}"></label>
+    <div class="grid2"><label class="f">الفئة<select id="ctCat">${cats.map(c => `<option value="${esc(c.k)}">${esc(c.ic + " " + c.nm)}</option>`).join("")}</select></label>
+      <label class="f">عدد الأسئلة<select id="ctN"><option>10</option><option selected>15</option><option>20</option><option>25</option></select></label>
+      <label class="f">وقت السؤال<select id="ctTm"><option>15</option><option selected>30</option><option>45</option><option>60</option></select></label>
+      <label class="f">أقصى لاعيبة<select id="ctMx"><option>12</option><option>20</option><option selected>30</option></select></label></div>
+    <label class="check"><input type="checkbox" id="ctFree" checked> الدخول ببلاش (من غير كوين)</label>
+    <p class="small muted">أول ما تحفظها، اللاعيبة هيشوفوا كارت صغير في الرئيسية فيه العد التنازلي، وتنبيه خفيف مرة واحدة في اليوم. ولما ييجي الميعاد دوس «افتح غرفة المسابقة».</p>
+    <button class="btn block green" data-a="ctAdd">💾 احفظ المسابقة</button></div>`;
+  html += list.map(c => {
+    const st = c.out ? `<span class="pill e">خلصت</span>` : c.room ? `<span class="pill p">شغالة · ${esc(c.room)}</span>` : c.at > now() ? `<span class="pill w">بعد ${untilTxt(c.at - now())}</span>` : `<span class="pill x">جه ميعادها</span>`;
+    let body = `<div class="small muted">${esc(fmtDate(c.at))} · ${esc(catName(c.cat))} · ${ar(c.n)} سؤال · ${c.free ? "ببلاش" : "بالكوين"}${c.prize ? " · 🎁 " + esc(c.prize) : ""}</div>`;
+    if(canCt() && !c.out) body += `<div class="row">${c.room ? `<button class="btn xs" data-a="ctGo" data-c="${esc(c.room)}">ادخل الغرفة</button>` : `<label class="check small"><input type="checkbox" id="ctPlay_${esc(c.id)}"> هلعب أنا كمان</label><button class="btn xs green" data-a="ctOpen" data-id="${esc(c.id)}">🚪 افتح غرفة المسابقة</button>`}
+      <button class="btn xs red" data-a="ctDel" data-id="${esc(c.id)}">🗑️ امسح</button></div>`;
+    if(c.out){
+      const rows = Object.keys(c.out.res || {}).map(u => Object.assign({ u }, c.out.res[u])).sort((a, b) => a.r - b.r);
+      body += `<div class="small">🥇 الفايز: <b>${esc(c.out.winN || "")}</b></div>` + rows.slice(0, 10).map(r => prizeRow(r.u, r.n, r.av, r.s, r.r, "ct_" + c.id, "المركز " + ar(r.r) + " في مسابقة «" + c.t + "»", r.gs, prizes)).join("");
+      if(canCt()) body += `<button class="btn xs ghost" data-a="ctDel" data-id="${esc(c.id)}">🗑️ امسحها من القايمة</button>`;
+    }
+    return `<div class="card stack"><div class="row"><b class="grow">🏆 ${esc(c.t)}</b>${st}</div>${body}</div>`;
+  }).join("");
+  if(canPrize()){
+    const P_ = lbPeriods(); const [lab, key] = P_[LBP];
+    const s = await ref("lb/" + key).orderByChild("s").limitToLast(10).once("value").catch(() => null);
+    const rows = []; if(s) s.forEach(c => { rows.push(Object.assign({ u:c.key }, c.val())); }); rows.reverse();
+    html += `<div class="card stack"><span class="ribbon-t" style="--c:var(--pink)">🎁 جوايز الترتيب</span>
+      <div class="tabs">${Object.keys(P_).map(k => `<button data-a="lbP" data-p="${k}" aria-pressed="${LBP === k}">${P_[k][0]}</button>`).join("")}</div>
+      ${rows.map((r, i) => prizeRow(r.u, r.n, r.av, r.s, i + 1, "lb_" + key.replace("/", "_"), "المركز " + ar(i + 1) + " في ترتيب " + lab, false, prizes)).join("") || `<p class="small muted">مفيش حد في الترتيب ده لسه.</p>`}
+      ${isOwner() && rows.length ? `<button class="btn sm orange" data-a="lbAnn" data-p="${LBP}">📣 اعلن الأبطال في الرئيسية</button>` : ""}</div>`;
+  }
+  return html || `<div class="card">مالكش صلاحية هنا.</div>`;
+};
+function prizeRow(u, n, av, s, rank, base, why, guest, prizes){
+  const lk = base + "_" + u; const got = prizes[lk];
+  const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : ar(rank);
+  return `<div class="arow"><b>${medal}</b><span class="avt">${esc(av || "🙂")}</span><div class="grow"><b>${esc(n || "لاعب")}</b><div class="small muted">${ar(s || 0)} نقطة${got ? " · 🎁 اتدّاله: " + esc(got.what) : ""}${guest ? " · ضيف (مينفعش ياخد جايزة)" : ""}</div></div>
+    ${guest ? "" : `<button class="btn xs yellow" data-a="przC" data-u="${esc(u)}" data-n="${esc(n || "")}" data-k="${esc(lk)}" data-w="${esc(why)}">🪙 كوين</button><button class="btn xs pink" data-a="przV" data-u="${esc(u)}" data-n="${esc(n || "")}" data-k="${esc(lk)}" data-w="${esc(why)}">👑 VIP</button><button class="btn xs ghost" data-a="przO" data-u="${esc(u)}" data-n="${esc(n || "")}" data-k="${esc(lk)}" data-w="${esc(why)}">✍️ جايزة تانية</button>`}</div>`;
+}
+async function givePrize(d, kind){
+  let what = "";
+  if(kind === "c"){ if(!can("users") && !isOwner()) return toast("محتاج صلاحية المستخدمين"); const n = parseInt(prompt("كام كوين؟", "10"), 10); if(!n || n < 1) return;
+    await ref("users/" + d.u + "/c").transaction(c => Math.min(999, (c || 0) + n)); what = ar(n) + " كوين 🪙"; }
+  else if(kind === "v"){ if(!can("vip") && !isOwner()) return toast("محتاج صلاحية VIP"); const days = parseInt(prompt("كام يوم VIP؟", "30"), 10); if(!days || days < 1) return;
+    const s = await ref("users/" + d.u + "/vip/until").once("value"); const base = Math.max(now(), s.val() || 0);
+    await ref("users/" + d.u + "/vip").set({ until:base + Math.min(366, days) * 864e5, by:"prize" }); what = ar(days) + " يوم VIP 👑"; }
+  else { what = String(prompt("اكتب الجايزة (مثلاً: ١٠٠ جنيه رصيد فودافون)", "") || "").trim().slice(0, 60); if(!what) return; }
+  await ref("prizes/" + d.k).set({ uid:d.u, nm:String(d.n || "").slice(0, 20), what, why:String(d.w || "").slice(0, 100), at:TS(), by:ME.uid });
+  await ref("notes/" + d.u).push({ t:"🎁 مبروك يا " + (d.n || "بطل") + "! كسبت " + what + " — " + d.w + (kind === "o" ? ". الإدارة هتتواصل معاك." : ""), at:TS() });
+  toast("🎁 الجايزة اتدّت واللاعب هيوصله إشعار"); loadAdmin();
+}
+const CT_ACT = {
+  async ctAdd(){ const t = $("#ctT").value.trim(); const at = new Date($("#ctAt").value).getTime();
+    if(!t) return toast("اكتب اسم المسابقة"); if(!at || isNaN(at)) return toast("اختار الميعاد");
+    await ref("contests").push({ t:t.slice(0, 30), prize:$("#ctP").value.trim().slice(0, 60), d:$("#ctD").value.trim().slice(0, 120), at, cat:$("#ctCat").value,
+      n:+$("#ctN").value, tm:+$("#ctTm").value, mx:+$("#ctMx").value, free:$("#ctFree").checked, by:ME.uid, made:TS() });
+    toast("✅ المسابقة اتعملت، واللاعيبة هيشوفوها في الرئيسية"); },
+  async ctOpen(el){ const id = el.dataset.id, c = CT[id]; if(!c) return;
+    const play = ($("#ctPlay_" + id) || {}).checked;
+    const code = await createRoom({ nm:c.t.slice(0, 30), ic:"🏆", col:4, cat:c.cat, n:c.n, tm:c.tm, mx:c.mx || 30, pub:true, free:!!c.free, ct:id }, { spec:!play });
+    if(code) await ref("contests/" + id + "/room").set(code);
+    toast(play ? "الغرفة اتفتحت، وإنت القائد" : "الغرفة اتفتحت، وإنت القائد كمشرف (مش بتلعب). ابدأ لما اللاعيبة يجهزوا", 5000); },
+  ctGo(el){ joinRoom(el.dataset.c, true); },
+  async ctDel(el){ if(!confirm("تمسح المسابقة دي؟")) return; await ref("contests/" + el.dataset.id).remove(); toast("اتمسحت"); },
+  lbP(el){ LBP = el.dataset.p; loadAdmin(); },
+  async lbAnn(el){ const [lab, key] = lbPeriods()[el.dataset.p];
+    const s = await ref("lb/" + key).orderByChild("s").limitToLast(3).once("value"); const rows = []; s.forEach(c => { rows.push(c.val()); }); rows.reverse();
+    const msg = "🏆 أبطال " + lab + ": " + rows.map((r, i) => ["🥇", "🥈", "🥉"][i] + " " + r.n).join("  ");
+    await ref("config/contest").set({ msg:msg.slice(0, 200) }); toast("📣 اتعلن في الرئيسية"); },
+  przC(el){ return givePrize(el.dataset, "c"); }, przV(el){ return givePrize(el.dataset, "v"); }, przO(el){ return givePrize(el.dataset, "o"); }
+};
+
 /* ================= router & main loop ================= */
 let screen = "login";
 const SCREENS = { login:loginScreen, home:homeScreen, create:createScreen, join:joinScreen, public:publicScreen, profile:profileScreen, board:boardScreen, daily:dailyScreen, admin:adminScreen, banned:bannedScreen };
@@ -1984,7 +2159,7 @@ document.addEventListener("click", e => {
   const a = el.dataset.a;
   if(a === "closeBg"){ if(e.target === el) closeSheet(); return; }
   if(el.tagName === "INPUT") return;
-  if(screen === "admin" && el.closest("#adBody")){ if(a === "copy") return copyText(el.dataset.v); adminAction(a, el); return; }
+  if(screen === "admin" && (el.closest("#adBody") || a === "atab")){ if(a === "copy") return copyText(el.dataset.v); adminAction(a, el); return; }
   if(R && ROOM_ACTS.has(a)){ SFX.play("click"); roomAction(a, el); return; }
   if(screen === "room" && a === "profile") return toast("اخرج من الغرفة الأول عشان تفتح البروفايل");
   SFX.play("click");
@@ -2009,6 +2184,8 @@ document.addEventListener("click", e => {
     case "doSpec": return joinRoom(($("#jCode") || {}).value, true);
     case "quick": { const k = Object.keys(LIVE).find(k => LIVE[k] && LIVE[k].pub && LIVE[k].st === "w" && !LIVE[k].lk && LIVE[k].k < LIVE[k].mx); if(!k) return toast("مفيش غرفة مستنية دلوقتي، اعمل إنت واحدة 🎉"); return joinRoom(k); }
     case "pj": return joinRoom(el.dataset.c, false);
+    case "ctJoin": return joinRoom(el.dataset.c, false);
+    case "ctHide": S.set("fh-ct-x", el.dataset.k); return render();
     case "ps": return joinRoom(el.dataset.c, true);
     case "saveProfile": return saveProfile();
     case "bt": BOARD.p = el.dataset.p; return render();
@@ -2034,7 +2211,11 @@ setInterval(() => {
   tickDaily();
   if(Date.now() - lastSlow > 15000){ lastSlow = Date.now(); walletTick(); if(SHEET && SHEET.name === "coins") renderSheet(); }
 }, 250);
-document.addEventListener("visibilitychange", () => { if(!document.hidden && R) R.key = "", renderRoom(); });
+document.addEventListener("visibilitychange", () => {
+  if(document.hidden || !R) return;
+  const p = P(R.me); if(p && !p.on) ref("rooms/" + R.code + "/players/" + R.me).update({ on:true }).catch(() => {});
+  R.key = ""; renderRoom();
+});
 /* join by link: site/#ABCD */
 function hashJoin(){ const m = /^#([A-Za-z0-9]{4})$/.exec(location.hash); if(m && ME && !R){ history.replaceState(null, "", location.pathname); joinRoom(m[1]); } }
 window.addEventListener("hashchange", hashJoin);

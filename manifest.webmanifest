@@ -1,5 +1,5 @@
 {
- "name": "فهلوة - لعبة أسئلة جماعية",
+ "name": "فهلوة",
  "short_name": "فهلوة",
  "lang": "ar",
  "dir": "rtl",
@@ -21,7 +21,7 @@
    "type": "image/png"
   },
   {
-   "src": "icon-512.png",
+   "src": "icon-maskable-512.png",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "maskable"
