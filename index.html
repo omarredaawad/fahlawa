@@ -2350,7 +2350,7 @@ document.addEventListener("click", e => {
   const a = el.dataset.a;
   if(a === "closeBg"){ if(e.target === el) closeSheet(); return; }
   if(el.tagName === "INPUT") return;
-  if(screen === "admin" && (el.closest("#adBody") || a === "atab")){ if(a === "copy") return copyText(el.dataset.v); adminAction(a, el); return; }
+  if(screen === "admin" && (el.closest("#adBody") || a === "atab" || a === "exportCfg")){ if(a === "copy") return copyText(el.dataset.v); adminAction(a, el); return; }
   if(R && ROOM_ACTS.has(a)){ SFX.play("click"); roomAction(a, el); return; }
   if(screen === "room" && a === "profile") return toast("اخرج من الغرفة الأول عشان تفتح البروفايل");
   SFX.play("click");
@@ -2364,7 +2364,15 @@ document.addEventListener("click", e => {
     case "coins": return openSheet("coins");
     case "vip": return openSheet("vip");
     case "rules": return openSheet("rules");
-    case "create": case "join": case "public": case "board": case "daily": case "admin": return go(a);
+    case "create": case "join": case "public": case "board": case "daily": case "admin": case "friends": return go(a);
+    case "addfr": return sendFriendReq(el.dataset.u);
+    case "frAccept": return acceptFriend(el.dataset.u);
+    case "frReject": return rejectFriend(el.dataset.u);
+    case "frRemove": return removeFriend(el.dataset.u);
+    case "frSearch": return searchUsers(($("#frQ") && $("#frQ").value || "").trim());
+    case "invFr": if(!R) return toast("ادخل غرفة الأول"); return ref("roomInv/" + el.dataset.u + "/" + R.code).set({ nm:NAME(), rnm:(R.meta && R.meta.nm) || R.code, at:TS() }).then(() => toast("📩 تم إرسال الدعوة"));
+    case "accInv": { const c = el.dataset.c; if(ME) ref("roomInv/" + ME.uid + "/" + c).remove(); return joinRoom(c); }
+    case "rejInv": { const c = el.dataset.c; if(ME) ref("roomInv/" + ME.uid + "/" + c).remove(); return; }
     case "rejoin": { const c = REJOIN.code; REJOIN = null; return joinRoom(c); }
     case "norejoin": REJOIN = null; S.del("fh-last"); return render();
     case "install": if(installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } return;
