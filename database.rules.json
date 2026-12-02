@@ -224,9 +224,9 @@
     "$k": {
      ".indexOn": "s",
      "$uid": {
-      ".write": "auth != null && auth.uid === $uid",
+      ".write": "auth != null && (auth.uid === $uid || (auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/users').val() === true))",
       "s": {
-       ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() <= 400) || (data.exists() && newData.val() <= data.val() + 400))"
+       ".validate": "newData.isNumber() && newData.val() >= 0 && ((auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/users').val() === true) || (!data.exists() && newData.val() <= 400) || (data.exists() && newData.val() <= data.val() + 400))"
       },
       "n": {
        ".validate": "newData.isString() && newData.val().length <= 20"
@@ -308,6 +308,40 @@
    ".read": "((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/chat').val() === true))",
    "$id": {
     ".write": "auth != null && ((!data.exists() && newData.child('by').val() === auth.uid) || ((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/chat').val() === true)))"
+   }
+  },
+  "publicUsers": {
+   ".read": "auth != null",
+   ".indexOn": ["nm"],
+   "$uid": {
+    ".write": "auth != null && auth.uid === $uid",
+    "nm": { ".validate": "newData.isString() && newData.val().length <= 20" },
+    "av": { ".validate": "newData.isString() && newData.val().length <= 8" },
+    "ph": { ".validate": "newData.isString() && newData.val().length <= 500" }
+   }
+  },
+  "friends": {
+   "$uid": {
+    ".read": "auth != null && auth.uid === $uid",
+    "$fid": {
+     ".write": "auth != null && (auth.uid === $uid || auth.uid === $fid)"
+    }
+   }
+  },
+  "friendReq": {
+   "$uid": {
+    ".read": "auth != null && auth.uid === $uid",
+    "$from": {
+     ".write": "auth != null && (auth.uid === $uid || (auth.uid === $from && newData.exists()))"
+    }
+   }
+  },
+  "roomInv": {
+   "$uid": {
+    ".read": "auth != null && auth.uid === $uid",
+    "$code": {
+     ".write": "auth != null && (auth.uid === $uid || newData.exists())"
+    }
    }
   }
  }
