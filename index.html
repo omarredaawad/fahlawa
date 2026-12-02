@@ -355,6 +355,7 @@ table.rules td:last-child{text-align:left;font-weight:800;white-space:nowrap}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
 @media (max-width:380px){.tiles{grid-template-columns:1fr 1fr}.tile b{font-size:1.1rem}.seg.icons{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* ---- app download promo ---- */
+.bdg{background:var(--red);color:#fff;border-radius:99px;padding:0 7px;margin-inline-start:6px;font-size:.8rem;line-height:1.4;display:inline-block}
 .apromo{position:fixed;inset:0;z-index:92;display:grid;place-items:center;padding:16px;background:rgba(34,16,77,.72);backdrop-filter:blur(4px);animation:apFade .25s ease-out}
 .apromo .ap-card{position:relative;width:min(440px,100%);max-height:94vh;overflow:auto;border:4px solid var(--ol);border-radius:28px;background:var(--card);color:var(--ink);box-shadow:0 10px 0 var(--ol),0 24px 60px rgba(0,0,0,.4);animation:apPop .5s cubic-bezier(.2,1.4,.4,1)}
 .apromo .ap-top{position:relative;text-align:center;padding:22px 16px 16px;color:#fff;background:linear-gradient(150deg,var(--orange),var(--pink) 50%,var(--purple));border-bottom:4px solid var(--ol);overflow:hidden}
@@ -784,8 +785,17 @@ function onAuth(user){
     else { admRef = ref("admins/" + emailKey(ME.em)); admRef.on("value", s => { ADM = s.val(); if(screen === "home") render(); }, () => { ADM = null; }); }
   }
 }
+const IN_APK = /FahlawaApp/i.test(navigator.userAgent) || /[?&]app=1/.test(location.search);
+function claimAppGift(){
+  if(!IN_APK || isGuest() || !userRef || !ME) return;
+  ref("appGift/" + ME.uid).set(true)
+    .then(() => userRef.child("c").transaction(c => Math.min(30, (c || 0) + 20)))
+    .then(() => { toast("🎁 خدت ٢٠ كوين هدية التطبيق 🪙", 4000); SFX.play("coin"); confetti(60); renderChips(); })
+    .catch(() => {}); /* already claimed -> rules reject the second write */
+}
 function afterLogin(){
   if(BAN) return go("banned");
+  claimAppGift();
   userRef && userRef.child("last").set(TS()).catch(() => {});
   const last = S.get("fh-last", null);
   go("home");
@@ -875,7 +885,7 @@ function recordProgress({ games = 0, wins = 0, correct = 0, answered = 0, cats =
     if(levelOf(u.xp).i > before){ setTimeout(() => { toast("⬆️ طلعت مستوى: " + levelOf(u.xp).cur.ic + " " + levelOf(u.xp).cur.nm, 3500); SFX.play("ach"); confetti(60); }, 1500); }
   }).catch(() => {});
   if(xp > 0){
-    const row = { s:INC(xp), n:NAME(), av:AV() };
+    const row = { s:INC(xp), n:NAME(), av:AV(), t:TS() };
     ["d/" + dayKey(), "w/" + weekKey(), "m/" + monthKey(), "a/all"].forEach(p => ref("lb/" + p + "/" + ME.uid).update(row).catch(() => {}));
   }
 }
@@ -1510,7 +1520,7 @@ function homeScreen(){
       ${tile("profile", "👤", "بروفايلي", "مستواك وإنجازاتك", "#8B3DFF", "#2F7BFF")}
       ${!isGuest() ? tile("friends", "👥", "الأصدقاء" + (Object.keys(FRIEND_REQS).length ? ` (${ar(Object.keys(FRIEND_REQS).length)})` : ""), Object.keys(FRIENDS).length ? ar(Object.keys(FRIENDS).length) + " صديق" : "ابحث وضيف صحابك", "#12C6E8", "#2F7BFF") : ""}
       ${tile("vip", "👑", isVip() ? "إنت VIP 💎" : "باقة البريميام VIP", isVip() ? "لحد " + new Date(U.vip.until).toLocaleDateString("ar-EG") : "جيمات ببلاش · غرف أكبر · شارة ذهبي · عندك كود؟", "#FFB300", "#FF3DA5", "wide")}
-      ${isStaff() ? tile("admin", "🛠️", "لوحة الإدارة", isOwner() ? "إنت المالك" : "مشرف", "#23135C", "#B2248F", "wide") : ""}
+      ${isStaff() ? tile("admin", "🛠️", "لوحة الإدارة", (isOwner() ? "إنت المالك" : "مشرف") + (badgeTotal() ? " · 🔴 " + ar(badgeTotal()) + " جديد" : ""), "#23135C", "#B2248F", "wide") : ""}
     </div>
     <div class="grid2">
       <button class="btn sm teal" data-a="coins">🪙 الكوين</button>
@@ -1900,7 +1910,7 @@ function adminScreen(){
   if(!AD.tab || !tabs.some(t => t[0] === AD.tab)) AD.tab = tabs[0][0];
   return `<div class="stack">${backBtn()}<h1 class="stage-title">🛠️ لوحة الإدارة</h1>
     <div class="row" style="justify-content:flex-end"><button class="btn xs teal" data-a="exportCfg">💾 تصدير الإعدادات (Backup)</button></div>
-    <div class="tabs">${tabs.map(t => `<button data-a="atab" data-t="${t[0]}" aria-pressed="${AD.tab === t[0]}">${t[1]}</button>`).join("")}</div>
+    <div class="tabs">${tabs.map(t => `<button data-a="atab" data-t="${t[0]}" aria-pressed="${AD.tab === t[0]}">${t[1]}${bdgHtml(t[0])}</button>`).join("")}</div>
     <div class="stack" id="adBody"><div class="card center">⏳ بنحمّل...</div></div></div>`;
 }
 const kpi = (v, l) => `<div class="kpi"><b>${typeof v === "number" ? ar(v) : esc(v)}</b><span>${l}</span></div>`;
@@ -1908,7 +1918,22 @@ const hbars = rows => { const mx = Math.max(1, ...rows.map(r => r[1])); return `
 const once = p => ref(p).once("value").then(s => s.val()).catch(() => null);
 const lastDays = n => Array.from({ length:n }, (_, i) => dayKey(Date.now() - i * 864e5));
 function setAB(html){ const b = $("#adBody"); if(b) b.innerHTML = html; }
+/* staff badges: new question reports / chat reports / VIP requests */
+const BADGE = { questions:0, chat:0, vip:0 }; let lastBdg = 0;
+const badgeTotal = () => BADGE.questions + BADGE.chat + BADGE.vip;
+const bdgHtml = k => BADGE[k] ? `<span class="bdg">${ar(BADGE[k])}</span>` : "";
+function paintBadges(){ $$(".tabs [data-t]").forEach(b => { const o = b.querySelector(".bdg"); if(o) o.remove(); const h = bdgHtml(b.dataset.t); if(h) b.insertAdjacentHTML("beforeend", h); }); }
+async function refreshBadges(){
+  if(!FB_OK || !isStaff()) return; lastBdg = Date.now();
+  const [q, c, v] = await Promise.all([can("review") ? once("qReports") : null, can("chat") ? once("chatReports") : null, can("vip") ? once("vipReq") : null]);
+  const before = badgeTotal();
+  BADGE.questions = q ? Object.keys(q).length : 0; BADGE.chat = c ? Object.keys(c).length : 0;
+  let n = 0; if(v) for(const u in v) for(const id in v[u]) if(v[u][id] && v[u][id].st === "new") n++;
+  BADGE.vip = n; paintBadges();
+  if(screen === "home" && !SHEET && badgeTotal() !== before) render();
+}
 async function loadAdmin(){
+  refreshBadges();
   const t = AD.tab; const f = ADMIN_TABS[t]; if(!f) return;
   try{ const html = await f(); if(AD.tab === t && screen === "admin") setAB(html); }catch(e){ setAB(`<div class="card">حصلت مشكلة: ${esc(e && e.message || e)}</div>`); }
 }
@@ -1933,11 +1958,23 @@ const ADMIN_TABS = {
       <div class="card"><span class="ribbon-t" style="--c:var(--purple)">الغرف الشغالة دلوقتي</span>${hbars(live.sort((a, b) => b.k - a.k).slice(0, 8).map(r => [(r.ic || "") + " " + r.nm, r.k || 0]))}</div>`;
   },
   async users(){
-    const [s, bans] = await Promise.all([ref("users").orderByChild("last").limitToLast(150).once("value"), once("bans")]);
-    let rows = []; s.forEach(c => { rows.push(Object.assign({ uid:c.key }, c.val(), { ban:!!(bans && bans[c.key]) })); }); rows.reverse();
-    const q = AD.search.trim().toLowerCase();
-    if(q) rows = rows.filter(u => String(u.nm || "").toLowerCase().includes(q) || String(u.em || "").toLowerCase().includes(q) || u.uid === AD.search.trim());
-    return `<div class="card stack"><input type="text" id="uSearch" placeholder="🔎 دوّر بالاسم أو الإيميل" value="${esc(AD.search)}"><p class="small muted">بيظهر آخر ١٥٠ واحد دخلوا.</p></div>
+    const q = AD.search.trim(), ql = q.toLowerCase();
+    const jobs = [ref("users").orderByChild("last").limitToLast(150).once("value"), once("bans")];
+    if(q){
+      jobs.push(ref("users").orderByChild("nm").startAt(q).endAt(q + "\uf8ff").limitToFirst(40).once("value"));
+      jobs.push(ref("users").orderByChild("em").startAt(ql).endAt(ql + "\uf8ff").limitToFirst(40).once("value"));
+      if(/^[\w-]{20,40}$/.test(q)) jobs.push(ref("users/" + q).once("value"));
+    }
+    const res = await Promise.all(jobs.map(j => Promise.resolve(j).catch(() => null)));
+    const bans = res[1]; let rows = []; const seen = {};
+    const add = (k, v) => { if(v && !seen[k]){ seen[k] = 1; rows.push(Object.assign({ uid:k }, v, { ban:!!(bans && bans[k]) })); } };
+    if(q){
+      if(res[4]) add(q, res[4].val());
+      [res[2], res[3]].forEach(sn => sn && sn.forEach(c => { add(c.key, c.val()); }));
+      const recent = []; res[0].forEach(c => { recent.push([c.key, c.val()]); }); recent.reverse();
+      recent.forEach(([k, v]) => { if(String(v.nm || "").toLowerCase().includes(ql) || String(v.em || "").toLowerCase().includes(ql)) add(k, v); });
+    } else { res[0].forEach(c => { add(c.key, c.val()); }); rows.reverse(); }
+    return `<div class="card stack"><input type="text" id="uSearch" placeholder="🔎 دوّر بالاسم أو الإيميل أو الـ UID" value="${esc(AD.search)}"><p class="small muted">البحث بيدوّر في كل اللاعيبة (الاسم من أوله، الإيميل، أو الـ UID كامل). من غير بحث بيظهر آخر ١٥٠ دخلوا.</p></div>
       ${rows.slice(0, 80).map(u => { const vip = u.vip && u.vip.until > now();
         return `<div class="arow"><span class="avt">${esc(u.av || "🙂")}</span><div class="grow"><b>${esc(u.nm || "")}</b> ${vip ? `<span class="vipb">VIP</span>` : ""} ${u.ban ? `<span class="tag">محظور</span>` : ""}
           <div class="small muted">${esc(u.em || "")} · 🪙 ${ar(u.c || 0)} · 🎮 ${ar(u.games || 0)} · 🏆 ${ar(u.wins || 0)} · ${levelOf(u.xp).cur.nm}</div></div>
@@ -2517,6 +2554,7 @@ let lastSlow = 0;
 setInterval(() => {
   if(R){ hostTick(); autoReady(); tickRoom(); }
   tickDaily();
+  if(isStaff() && Date.now() - lastBdg > 60000) refreshBadges();
   if(Date.now() - lastSlow > 15000){ lastSlow = Date.now(); walletTick(); if(SHEET && SHEET.name === "coins") renderSheet(); }
 }, 250);
 document.addEventListener("visibilitychange", () => {

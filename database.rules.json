@@ -28,7 +28,9 @@
    ".read": "((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/users').val() === true))",
    ".indexOn": [
     "last",
-    "games"
+    "games",
+    "nm",
+    "em"
    ],
    "$uid": {
     ".read": "auth != null && (auth.uid === $uid || ((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/users').val() === true)) || ((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/vip').val() === true)))",
@@ -43,7 +45,7 @@
      ".validate": "newData.isString() && newData.val().length <= 500"
     },
     "c": {
-     ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+     ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999 && (((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/users').val() === true)) || (data.exists() && newData.val() <= data.val()) || newData.val() <= (root.child('appGift/' + $uid).exists() ? 30 : (root.child('config/coins/max').exists() ? root.child('config/coins/max').val() : 8)))"
     },
     "vip": {
      ".write": "((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/vip').val() === true))",
@@ -86,6 +88,39 @@
       ".write": "auth != null && ((auth.uid === $uid && root.child('bans/' + auth.uid).val() !== true && !root.child('rooms/' + $code + '/kicked/' + auth.uid).exists()) || root.child('rooms/' + $code + '/meta/host').val() === auth.uid || ((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/rooms').val() === true)))",
       "nm": {
        ".validate": "newData.isString() && newData.val().length <= 20"
+      },
+      "av": {
+       ".validate": "newData.isString() && newData.val().length <= 8"
+      },
+      "ph": {
+       ".validate": "newData.isString() && newData.val().length <= 500"
+      },
+      "on": {
+       ".validate": "newData.isBoolean()"
+      },
+      "rd": {
+       ".validate": "newData.isBoolean()"
+      },
+      "spec": {
+       ".validate": "newData.isBoolean()"
+      },
+      "vip": {
+       ".validate": "newData.isBoolean()"
+      },
+      "gs": {
+       ".validate": "newData.isBoolean()"
+      },
+      "j": {
+       ".validate": "newData.isNumber()"
+      },
+      "lj": {
+       ".validate": "newData.isNumber()"
+      },
+      "jn": {
+       ".validate": "newData.isNumber() || (newData.isString() && newData.val().length <= 40)"
+      },
+      "$other": {
+       ".validate": false
       }
      }
     },
@@ -224,15 +259,22 @@
     "$k": {
      ".indexOn": "s",
      "$uid": {
-      ".write": "auth != null && (auth.uid === $uid || (auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/users').val() === true))",
+      ".write": "auth != null && ((auth.uid === $uid && root.child('bans/' + auth.uid).val() !== true) || (auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/users').val() === true))",
       "s": {
-       ".validate": "newData.isNumber() && newData.val() >= 0 && ((auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/users').val() === true) || (!data.exists() && newData.val() <= 400) || (data.exists() && newData.val() <= data.val() + 400))"
+       ".validate": "newData.isNumber() && newData.val() >= 0 && ((auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/users').val() === true) || (!data.exists() && newData.val() <= 170) || (data.exists() && newData.val() <= data.val() + 170))"
       },
       "n": {
        ".validate": "newData.isString() && newData.val().length <= 20"
       },
       "av": {
        ".validate": "newData.isString() && newData.val().length <= 8"
+      },
+      ".validate": "newData.hasChildren(['s']) && (((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/users').val() === true)) || (newData.child('t').val() === now && (!data.child('t').exists() || now - data.child('t').val() >= 30000)))",
+      "t": {
+       ".validate": "newData.isNumber()"
+      },
+      "$other": {
+       ".validate": false
       }
      }
     }
@@ -258,6 +300,15 @@
      ".write": "auth != null && ((auth.uid === $uid && !data.exists()) || ((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/vip').val() === true)))",
      "ph": {
       ".validate": "newData.isString() && newData.val().length <= 15"
+     },
+     "tx": {
+      ".validate": "newData.isString() && newData.val().length <= 200"
+     },
+     "nm": {
+      ".validate": "newData.isString() && newData.val().length <= 200"
+     },
+     "em": {
+      ".validate": "newData.isString() && newData.val().length <= 200"
      }
     }
    }
@@ -304,24 +355,77 @@
   "qReports": {
    ".read": "((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/review').val() === true))",
    "$id": {
-    ".write": "auth != null && ((!data.exists() && newData.child('by').val() === auth.uid) || ((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/review').val() === true)) || ((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/del').val() === true)))"
+    ".write": "auth != null && ((!data.exists() && newData.child('by').val() === auth.uid) || ((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/review').val() === true)) || ((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/del').val() === true)))",
+    "qid": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "cat": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "r": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "t": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "byN": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "room": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "q": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    }
    }
   },
   "chatReports": {
    ".read": "((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/chat').val() === true))",
    "$id": {
-    ".write": "auth != null && ((!data.exists() && newData.child('by').val() === auth.uid) || ((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/chat').val() === true)))"
+    ".write": "auth != null && ((!data.exists() && newData.child('by').val() === auth.uid) || ((auth != null && auth.token.email_verified === true && auth.token.email === 'omarredaawad2009@gmail.com') || (auth != null && auth.token.email_verified === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('on').val() === true && root.child('admins/' + auth.token.email.replace('.', ',')).child('perms/chat').val() === true)))",
+    "room": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "mid": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "t": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "from": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "fromN": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "byN": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    },
+    "by": {
+     ".validate": "newData.isString() && newData.val().length <= 300"
+    }
    }
   },
   "publicUsers": {
    ".read": "auth != null",
-   ".indexOn": ["nm", "nl"],
+   ".indexOn": [
+    "nm",
+    "nl"
+   ],
    "$uid": {
     ".write": "auth != null && auth.uid === $uid",
-    "nm": { ".validate": "newData.isString() && newData.val().length <= 20" },
-    "nl": { ".validate": "newData.isString() && newData.val().length <= 20" },
-    "av": { ".validate": "newData.isString() && newData.val().length <= 8" },
-    "ph": { ".validate": "newData.isString() && newData.val().length <= 500" }
+    "nm": {
+     ".validate": "newData.isString() && newData.val().length <= 20"
+    },
+    "nl": {
+     ".validate": "newData.isString() && newData.val().length <= 20"
+    },
+    "av": {
+     ".validate": "newData.isString() && newData.val().length <= 8"
+    },
+    "ph": {
+     ".validate": "newData.isString() && newData.val().length <= 500"
+    }
    }
   },
   "friends": {
@@ -337,9 +441,15 @@
     ".read": "auth != null && auth.uid === $uid",
     "$from": {
      ".write": "auth != null && (auth.uid === $uid || (auth.uid === $from && newData.exists()))",
-     "nm": { ".validate": "newData.isString() && newData.val().length <= 20" },
-     "av": { ".validate": "newData.isString() && newData.val().length <= 8" },
-     "ph": { ".validate": "newData.isString() && newData.val().length <= 500" }
+     "nm": {
+      ".validate": "newData.isString() && newData.val().length <= 20"
+     },
+     "av": {
+      ".validate": "newData.isString() && newData.val().length <= 8"
+     },
+     "ph": {
+      ".validate": "newData.isString() && newData.val().length <= 500"
+     }
     }
    }
   },
@@ -348,9 +458,19 @@
     ".read": "auth != null && auth.uid === $uid",
     "$code": {
      ".write": "auth != null && (auth.uid === $uid || newData.exists())",
-     "nm": { ".validate": "newData.isString() && newData.val().length <= 20" },
-     "rnm": { ".validate": "newData.isString() && newData.val().length <= 30" }
+     "nm": {
+      ".validate": "newData.isString() && newData.val().length <= 20"
+     },
+     "rnm": {
+      ".validate": "newData.isString() && newData.val().length <= 30"
+     }
     }
+   }
+  },
+  "appGift": {
+   "$uid": {
+    ".read": "auth != null && auth.uid === $uid",
+    ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.val() === true && root.child('bans/' + auth.uid).val() !== true"
    }
   }
  }
