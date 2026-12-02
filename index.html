@@ -354,6 +354,27 @@ table.rules td:last-child{text-align:left;font-weight:800;white-space:nowrap}
 #app > *{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
 @media (max-width:380px){.tiles{grid-template-columns:1fr 1fr}.tile b{font-size:1.1rem}.seg.icons{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* ---- app download promo ---- */
+.apromo{position:fixed;inset:0;z-index:92;display:grid;place-items:center;padding:16px;background:rgba(34,16,77,.72);backdrop-filter:blur(4px);animation:apFade .25s ease-out}
+.apromo .ap-card{position:relative;width:min(440px,100%);max-height:94vh;overflow:auto;border:4px solid var(--ol);border-radius:28px;background:var(--card);color:var(--ink);box-shadow:0 10px 0 var(--ol),0 24px 60px rgba(0,0,0,.4);animation:apPop .5s cubic-bezier(.2,1.4,.4,1)}
+.apromo .ap-top{position:relative;text-align:center;padding:22px 16px 16px;color:#fff;background:linear-gradient(150deg,var(--orange),var(--pink) 50%,var(--purple));border-bottom:4px solid var(--ol);overflow:hidden}
+.apromo .ap-gift{font-size:5.2rem;line-height:1;display:inline-block;filter:drop-shadow(0 6px 0 rgba(34,16,77,.45));animation:apBounce 1.6s ease-in-out infinite}
+.apromo .ap-top h2{margin:6px 0 0;font-size:1.9rem;text-shadow:0 3px 0 var(--ol)}
+.apromo .ap-top i{position:absolute;font-style:normal;font-size:1.3rem;animation:twinkle 2.4s ease-in-out infinite}
+.apromo .ap-body{padding:16px 18px 18px;display:grid;gap:12px}
+.apromo .ap-lead{margin:0;text-align:center;font-weight:800;font-size:1.05rem}
+.apromo .ap-list{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.apromo .ap-list li{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:14px;border:2px solid var(--line);background:var(--card2);font-size:.95rem;line-height:1.5}
+.apromo .ap-list li:first-child{border-color:var(--yellow);background:color-mix(in srgb,var(--yellow) 22%,var(--card));font-weight:800}
+.apromo .ap-dl{display:flex;align-items:center;justify-content:center;gap:8px;min-height:68px;border:3px solid var(--ol);border-radius:22px;text-decoration:none;font-family:var(--display);font-weight:800;font-size:1.5rem;color:#fff;background:linear-gradient(180deg,#6FA8FF,var(--blue) 60%);text-shadow:0 2px 0 rgba(0,0,0,.3);box-shadow:0 6px 0 var(--ol);animation:apPulse 1.8s ease-in-out infinite}
+.apromo .ap-dl:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ol)}
+.apromo .ap-later{justify-self:center;border:0;background:transparent;color:var(--muted);font-family:var(--body);font-size:.92rem;font-weight:600;min-height:44px;padding:6px 18px;border-radius:14px;cursor:pointer;text-decoration:underline}
+.apromo .ap-later:hover{background:var(--card2)}
+@media (max-height:800px){.apromo .ap-gift{font-size:3.6rem}.apromo .ap-top{padding:12px 12px 10px}.apromo .ap-top h2{font-size:1.6rem}.apromo .ap-body{gap:8px;padding:12px 14px 10px}.apromo .ap-list{gap:5px}.apromo .ap-list li{padding:6px 9px;font-size:.88rem}.apromo .ap-dl{min-height:60px;font-size:1.4rem}}
+@keyframes apFade{from{opacity:0}}
+@keyframes apPop{from{opacity:0;transform:scale(.6) translateY(30px)}}
+@keyframes apBounce{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-10px) rotate(6deg)}}
+@keyframes apPulse{50%{transform:scale(1.035)}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .banner.ct-soon{background:linear-gradient(135deg,#7B3FE4,#E0409A);color:#fff}
 .banner.ct-live{background:linear-gradient(135deg,#FF3B5C,#FF8A00);color:#fff}
@@ -417,7 +438,10 @@ function confetti(n = 70){
   }
   document.body.appendChild(box); setTimeout(() => box.remove(), 4800);
 }
-const dayKey = (t = Date.now()) => { const d = new Date(t + 2 * 3600e3); return d.toISOString().slice(0, 10); };   /* Cairo day */
+const dayKey = (t = Date.now()) => {   /* Cairo day (follows Egypt's daylight saving) */
+  try{ const k = new Intl.DateTimeFormat("en-CA", { timeZone:"Africa/Cairo", year:"numeric", month:"2-digit", day:"2-digit" }).format(new Date(t)); if(/^\d{4}-\d{2}-\d{2}$/.test(k)) return k; }catch(e){}
+  return new Date(t + 2 * 3600e3).toISOString().slice(0, 10);
+};
 const monthKey = (t = Date.now()) => dayKey(t).slice(0, 7);
 const weekKey = (t = Date.now()) => { const d = new Date(dayKey(t) + "T00:00:00Z"); const day = (d.getUTCDay() + 1) % 7; d.setUTCDate(d.getUTCDate() - day); return "w" + d.toISOString().slice(0, 10); }; /* week starts Saturday */
 const emailKey = e => String(e || "").toLowerCase().replace(/\./g, ",");
@@ -1005,9 +1029,10 @@ function gameChanged(){
   /* remember what I saw so my own picks (when I host) avoid it */
   if(g.qs && R.seenG !== g.g){ R.seenG = g.g; markSeen(g.cat, g.qs.map(q => q.id)); }
   /* mandatory ad right when a game I played finishes (VIP skips it) */
-  if(g.ph === "end" && !g.cx && inPl() && !isVip()){
+  if(g.ph === "end" && !g.cx && inPl()){
     const ak = R.code + ":" + g.g + ":" + (R.meta && R.meta.created);
-    if(S.get("fh-ad-last", "") !== ak){ S.set("fh-ad-last", ak); mandatoryAd(); }
+    if(!isVip() && S.get("fh-ad-last", "") !== ak){ S.set("fh-ad-last", ak); mandatoryAd(); }
+    appPromoGameEnd(ak); /* after the mandatory ad, so they never overlap */
   }
   /* coins */
   if(g.ph !== "lobby" && inPl() && !roomFree()) charge(R.code + ":" + g.g + ":" + (R.meta && R.meta.created));
@@ -1655,6 +1680,7 @@ function bannedScreen(){ return `<div class="stack center"><h1 class="stage-titl
 /* ================= sheets ================= */
 let SHEET = null;
 function openSheet(name, arg){ SHEET = { name, arg }; renderSheet(); SFX.play("pop"); }
+function showSheet(html){ SHEET = { name:"raw", arg:html }; renderSheet(); SFX.play("pop"); }
 function closeSheet(){ SHEET = null; const l = $("#layer"); if(l) l.innerHTML = ""; }
 function sheetWrap(title, body){ return `<div class="sheet-bg" data-a="closeBg"><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><h2>${title}</h2><button class="x" data-a="close" aria-label="قفل">✕</button></div>${body}</div></div>`; }
 function renderSheet(){
@@ -1666,6 +1692,7 @@ function renderSheet(){
   if(SHEET.name === "vip") loadVipReqs();
 }
 const SHEETS = {
+  raw(html){ return html || ""; },
   coins(){
     const c = C(), ad = adState();
     return sheetWrap("🪙 الكوين", `<div class="balance">${ar(coins())} 🪙</div>
@@ -1775,6 +1802,70 @@ function mandatoryAd(){
   document.body.appendChild(el);
   const t = setInterval(() => { n--; const c = el.querySelector("#mandCd"); if(c) c.textContent = ar(Math.max(0, n));
     if(n <= 0){ clearInterval(t); const g = el.querySelector("#mandGo"); if(g){ g.hidden = false; g.onclick = () => { el.remove(); mandAdOn = false; }; } const tx = el.querySelector("#mandTx"); if(tx) tx.textContent = "خلص الإعلان"; } }, 1000);
+}
+/* ---- app download promo (web version only) ----
+   Shows once after 2 finished games, never during a game. "Later" = not again this session; then again after 24h or 3 more games. */
+const APP_DL_URL = ""; /* <<< حط هنا رابط صفحة تحميل التطبيق (https://...) — لحد ما تتحط النافذة مش هتظهر */
+const APP_PROMO = { first:2, again:3, hours:24, dlDays:7 };
+const appDemo = /[?&]appdemo=1/.test(location.search);
+function inAppEnv(){ try{ return /; wv\)|FahlawaApp/i.test(navigator.userAgent) || /[?&]app=1/.test(location.search) || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }catch(e){ return false; } }
+function promoSess(v){ try{ if(v) sessionStorage.setItem("fh-app-sess", "1"); return sessionStorage.getItem("fh-app-sess") === "1"; }catch(e){ return false; } }
+function promoDue(){
+  if(appDemo) return true;
+  if(!APP_DL_URL || inAppEnv() || promoSess()) return false;
+  const st = S.get("fh-app", {});
+  if(st.dl && now() - st.dl < APP_PROMO.dlDays * 864e5) return false;
+  if(!st.at) return (st.n || 0) >= APP_PROMO.first;
+  return now() - st.at >= APP_PROMO.hours * 36e5 || (st.n || 0) - (st.nAt || 0) >= APP_PROMO.again;
+}
+let promoWait = 0;
+function appPromoGameEnd(key){
+  if(S.get("fh-app-g", "") === key) return;
+  S.set("fh-app-g", key);
+  const st = S.get("fh-app", {}); st.n = (st.n || 0) + 1; S.set("fh-app", st);
+  if(!promoDue() || promoWait) return;
+  let tries = 0;
+  promoWait = setInterval(() => {
+    if(++tries > 90){ clearInterval(promoWait); promoWait = 0; return; }
+    if(mandAdOn) return;
+    clearInterval(promoWait); promoWait = 0;
+    if(R && R.game && R.game.ph === "end" && !document.querySelector(".apromo")) showAppPromo();
+  }, 700);
+}
+function showAppPromo(){
+  closeSheet(); closeChat();
+  const url = APP_DL_URL || "#";
+  const el = document.createElement("div"); el.className = "apromo";
+  el.innerHTML = `<div class="ap-card" role="dialog" aria-modal="true" aria-labelledby="apT">
+    <div class="ap-top"><i style="top:14px;right:18px">✨</i><i style="top:30px;left:20px;animation-delay:.6s">⭐</i><i style="bottom:12px;right:34px;animation-delay:1.2s">🎉</i><i style="bottom:18px;left:30px;animation-delay:1.8s">✨</i>
+      <div class="ap-gift">🎁</div><h2 id="apT">هدية خاصة ليك!</h2></div>
+    <div class="ap-body">
+      <p class="ap-lead">استمتعنا بوجودك في فهلوة ❤️<br>حمّل تطبيق فهلوة الآن واحصل على:</p>
+      <ul class="ap-list">
+        <li>✅ <span>٢٠ كوينز مجانية فورًا 🪙</span></li>
+        <li>✅ <span>المشاركة في البطولات الحصرية الخاصة بالتطبيق</span></li>
+        <li>✅ <span>فرصة الفوز بالجوائز النقدية والاشتراكات المجانية</span></li>
+        <li>✅ <span>إشعارات فورية بأحدث المسابقات والبطولات</span></li>
+        <li>✅ <span>تجربة أسرع وأسهل على الهاتف</span></li>
+        <li>✅ <span>مزايا ومكافآت حصرية لمستخدمي التطبيق</span></li>
+      </ul>
+      <a class="ap-dl" id="apGo" href="${esc(url)}" target="_blank" rel="noopener">📲 تحميل التطبيق</a>
+      <button class="ap-later" id="apLater" type="button">لاحقًا</button>
+    </div></div>`;
+  document.body.appendChild(el);
+  let alive = true;
+  const stop = () => { alive = false; clearInterval(chk); document.removeEventListener("keydown", onKey); el.remove(); };
+  const onKey = e => { if(e.key === "Escape") later(); };
+  const later = () => { if(!appDemo){ promoSess(true); const st = S.get("fh-app", {}); st.at = now(); st.nAt = st.n || 0; S.set("fh-app", st); } stop(); };
+  el.querySelector("#apLater").onclick = later;
+  el.onclick = e => { if(e.target === el) later(); };
+  el.querySelector("#apGo").onclick = () => { if(!appDemo){ promoSess(true); const st = S.get("fh-app", {}); st.at = now(); st.nAt = st.n || 0; st.dl = now(); S.set("fh-app", st); } setTimeout(stop, 300); };
+  document.addEventListener("keydown", onKey);
+  /* if the host starts a new game while it's open, quietly close it (don't count as "later") */
+  const chk = setInterval(() => { if(alive && !(R && R.game && R.game.ph === "end")) stop(); }, 800);
+  if(!appDemo){ const st = S.get("fh-app", {}); st.at = st.at || now(); st.nAt = st.n || 0; S.set("fh-app", st); }
+  try{ SFX.play("coin"); confetti(60); }catch(e){}
+  el.querySelector("#apGo").focus({ preventScroll:true });
 }
 function showAd(){
   if(!adState().ok) return;
@@ -1958,7 +2049,7 @@ const ADMIN_TABS = {
 const genCode = () => { const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; const r = crypto.getRandomValues(new Uint8Array(8)); const s = Array.from(r, b => A[b % 32]).join(""); return "FH-" + s.slice(0, 4) + "-" + s.slice(4); };
 async function adminAction(a, el){
   const d = el.dataset; const done = (m = "تمام ✅") => { toast(m); loadAdmin(); };
-  const fail = e => toast("مسموحش أو حصلت مشكلة: " + ((e && e.code) || ""));
+  const fail = e => { console.error(e); toast("مسموحش أو حصلت مشكلة: " + ((e && (e.code || e.message)) || "")); };
   try{
   if(typeof CT_ACT !== "undefined" && CT_ACT[a]){ await CT_ACT[a](el); return; }
   switch(a){
@@ -2181,6 +2272,7 @@ const CT_ACT = {
       once("lb/w/" + weekKey() + "/" + uid),
       once("lb/m/" + monthKey() + "/" + uid)
     ]);
+    const lbA = await once("lb/a/all/" + uid);
     if(!u) return toast("المستخدم غير موجود");
     showSheet(sheetWrap("تعديل: " + esc(u.nm || ""), `<div class="stack">
       <label class="small">🎮 عدد الألعاب <input id="edG" type="number" min="0" value="${u.games || 0}"></label>
@@ -2190,19 +2282,24 @@ const CT_ACT = {
       <label class="small">📅 نقاط الترتيب اليومي <input id="edLD" type="number" min="0" value="${(lbD && lbD.s) || 0}"></label>
       <label class="small">📆 نقاط الترتيب الأسبوعي <input id="edLW" type="number" min="0" value="${(lbW && lbW.s) || 0}"></label>
       <label class="small">🗓️ نقاط الترتيب الشهري <input id="edLM" type="number" min="0" value="${(lbM && lbM.s) || 0}"></label>
+      <label class="small">🌟 نقاط الترتيب الإجمالي <input id="edLA" type="number" min="0" value="${(lbA && lbA.s) || 0}"></label>
       <button class="btn green" data-a="uSaveStats" data-u="${esc(uid)}" data-nm="${esc(u.nm || "لاعب")}">💾 حفظ التعديلات</button>
     </div>`));
   },
   async uSaveStats(el){
     if(!can("users")) return;
-    const uid = el.dataset.u, nm = el.dataset.nm || "لاعب";
+    const uid = el.dataset.u, nm = String(el.dataset.nm || "لاعب").slice(0, 20);
     const num = id => Math.max(0, parseInt($("#" + id).value, 10) || 0);
-    await Promise.all([
-      ref("users/" + uid).update({ games:num("edG"), wins:num("edW"), correct:num("edC"), xp:num("edX") }),
-      ref("lb/d/" + dayKey() + "/" + uid).set({ s:num("edLD"), n:nm }),
-      ref("lb/w/" + weekKey() + "/" + uid).set({ s:num("edLW"), n:nm }),
-      ref("lb/m/" + monthKey() + "/" + uid).set({ s:num("edLM"), n:nm })
-    ]);
+    const lbSet = (path, v) => v > 0 ? ref("lb/" + path + "/" + uid).update({ s:v, n:nm }) : ref("lb/" + path + "/" + uid).remove();
+    try{
+      await ref("users/" + uid).update({ games:num("edG"), wins:num("edW"), correct:num("edC"), xp:num("edX") });
+      await Promise.all([
+        lbSet("d/" + dayKey(), num("edLD")),
+        lbSet("w/" + weekKey(), num("edLW")),
+        lbSet("m/" + monthKey(), num("edLM")),
+        lbSet("a/all", num("edLA"))
+      ]);
+    }catch(e){ console.error(e); return toast("تعذر الحفظ: " + ((e && (e.code || e.message)) || "")); }
     closeSheet(); toast("✅ تم تحديث الإحصائيات والترتيب"); loadAdmin();
   },
   async exportCfg(){
@@ -2220,7 +2317,7 @@ let FRIENDS = {}, FRIEND_REQS = {}, FRIEND_PRESENCE = {}, ROOM_INVS = {}, FR_SEA
 function syncPublicUser(){
   if(!ME || ME.guest || !U) return;
   const pubRef = ref("publicUsers/" + ME.uid);
-  pubRef.update({ nm:NAME(), av:AV(), ph:PHOTO() || "", on:true, last:TS() }).catch(() => {});
+  pubRef.update({ nm:NAME(), nl:String(NAME()).toLowerCase().slice(0, 20), av:AV(), ph:PHOTO() || "", on:true, last:TS() }).catch(() => {});
   pubRef.onDisconnect().update({ on:false, last:TS() }).catch(() => {});
 }
 function initFriends(){
@@ -2261,13 +2358,15 @@ function sendFriendReq(uid){
   ref("friendReq/" + uid + "/" + ME.uid).set({ nm:NAME(), av:AV(), ph:PHOTO() || "", at:TS() })
     .then(() => toast("✅ تم إرسال طلب الصداقة")).catch(() => toast("تعذر إرسال الطلب"));
 }
-function acceptFriend(uid){
+async function acceptFriend(uid){
   if(!ME || ME.guest || !uid) return;
-  Promise.all([
-    ref("friends/" + ME.uid + "/" + uid).set(true),
-    ref("friends/" + uid + "/" + ME.uid).set(true),
-    ref("friendReq/" + ME.uid + "/" + uid).remove()
-  ]).then(() => toast("🎉 تم قبول الصداقة"));
+  try{
+    /* order matters: the other side's write is only allowed while the request still exists */
+    await ref("friends/" + uid + "/" + ME.uid).set(true);
+    await ref("friends/" + ME.uid + "/" + uid).set(true);
+    await ref("friendReq/" + ME.uid + "/" + uid).remove();
+    toast("🎉 تم قبول الصداقة");
+  }catch(e){ console.error(e); toast("تعذر قبول الصداقة، جرّب تاني"); }
 }
 function rejectFriend(uid){ if(ME && uid) ref("friendReq/" + ME.uid + "/" + uid).remove(); }
 function removeFriend(uid){
@@ -2277,10 +2376,20 @@ function removeFriend(uid){
 }
 async function searchUsers(q){
   if(!q){ FR_SEARCH = []; FR_SEARCH_DONE = false; render(); return; }
-  const snap = await ref("publicUsers").orderByChild("nm").startAt(q).endAt(q + "\uf8ff").limitToFirst(15).once("value").catch(() => null);
-  const res = [];
-  if(snap) snap.forEach(c => { if(c.key !== ME.uid) res.push({ uid:c.key, ...c.val() }); });
-  FR_SEARCH = res; FR_SEARCH_DONE = true; render();
+  /* Firebase prefix queries are case-sensitive, so query the usual casings in parallel and filter case-insensitively */
+  const low = q.toLowerCase();
+  const cap = low.charAt(0).toUpperCase() + low.slice(1);
+  const title = low.replace(/(^|[\s_\-.])(\S)/g, (m, a, b) => a + b.toUpperCase());
+  const variants = Array.from(new Set([q, low, q.toUpperCase(), cap, title]));
+  const byLow = ref("publicUsers").orderByChild("nl").startAt(low).endAt(low + "\uf8ff").limitToFirst(25).once("value").catch(() => null);
+  const snaps = await Promise.all([byLow].concat(variants.map(v => ref("publicUsers").orderByChild("nm").startAt(v).endAt(v + "\uf8ff").limitToFirst(25).once("value").catch(() => null))));
+  const seen = {}, res = [];
+  snaps.forEach(snap => { if(snap) snap.forEach(c => {
+    if(c.key === ME.uid || seen[c.key]) return;
+    const v = c.val() || {};
+    if(String(v.nm || "").toLowerCase().includes(low) || String(v.nm || "").toLowerCase().startsWith(low)){ seen[c.key] = 1; res.push({ uid:c.key, ...v }); }
+  }); });
+  FR_SEARCH = res.slice(0, 20); FR_SEARCH_DONE = true; render();
 }
 function friendsScreen(){
   if(isGuest()) return `<div class="stack">${backBtn()}<div class="card">سجّل بجوجل علشان تضيف أصدقاء.</div></div>`;
@@ -2350,7 +2459,7 @@ document.addEventListener("click", e => {
   const a = el.dataset.a;
   if(a === "closeBg"){ if(e.target === el) closeSheet(); return; }
   if(el.tagName === "INPUT") return;
-  if(screen === "admin" && (el.closest("#adBody") || a === "atab" || a === "exportCfg")){ if(a === "copy") return copyText(el.dataset.v); adminAction(a, el); return; }
+  if(screen === "admin" && (el.closest("#adBody") || a === "atab" || a === "exportCfg" || a === "uSaveStats")){ if(a === "copy") return copyText(el.dataset.v); adminAction(a, el); return; }
   if(R && ROOM_ACTS.has(a)){ SFX.play("click"); roomAction(a, el); return; }
   if(screen === "room" && a === "profile") return toast("اخرج من الغرفة الأول عشان تفتح البروفايل");
   SFX.play("click");
