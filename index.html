@@ -1803,8 +1803,23 @@ function sendReport(){
 /* mandatory ad after every finished game (everyone except VIP). Swap the body of this function for your ad network's interstitial. */
 const MAND_AD_SECS = 8;
 let mandAdOn = false;
+/* ---- AdMob bridge (inside the Android app only) ----
+   The app injects window.FahlawaApp = { showInterstitial(), showRewarded() } and calls back window.fahlawaAdResult(kind, ok)
+   kind: "inter" (ok = closed/failed, just continue) | "rewarded" (ok = user earned the reward). On the web nothing changes. */
+const nativeAds = () => !!(window.FahlawaApp && typeof window.FahlawaApp.showRewarded === "function" && typeof window.FahlawaApp.showInterstitial === "function");
+let nativeWait = { inter:0, rewarded:0 };
+window.fahlawaAdResult = function(kind, ok){
+  if(kind === "inter"){ clearTimeout(nativeWait.inter); mandAdOn = false; }
+  if(kind === "rewarded"){ clearTimeout(nativeWait.rewarded); if(ok) grantAdCoins(); else toast("مفيش إعلان متاح دلوقتي، جرّب بعد شوية"); }
+};
 function mandatoryAd(){
   if(mandAdOn || isVip()) return;
+  if(nativeAds()){
+    mandAdOn = true; closeSheet(); closeChat();
+    nativeWait.inter = setTimeout(() => { mandAdOn = false; }, 45000); /* safety: never block the player */
+    try{ window.FahlawaApp.showInterstitial(); }catch(e){ clearTimeout(nativeWait.inter); mandAdOn = false; }
+    return;
+  }
   mandAdOn = true; closeSheet(); closeChat();
   const el = document.createElement("div"); el.className = "ad"; el.style.zIndex = "95"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "إعلان");
   let n = MAND_AD_SECS;
@@ -1877,15 +1892,23 @@ function showAppPromo(){
   try{ SFX.play("coin"); confetti(60); }catch(e){}
   el.querySelector("#apGo").focus({ preventScroll:true });
 }
+function grantAdCoins(){
+  if(!userRef) return;
+  userRef.transaction(u => { if(!u) return u; const c = C(); if(now() - (u.ad || 0) < c.adCd * 60e3) return; u.ad = now(); u.c = Math.min(c.max, (u.c || 0) + c.adAdd); return u; })
+    .then(r => { if(r.committed){ toast("🪙 خدت " + ar(C().adAdd) + " كوين"); SFX.play("coin"); } }).catch(() => {});
+}
 function showAd(){
   if(!adState().ok) return;
   closeSheet();
+  if(nativeAds()){
+    clearTimeout(nativeWait.rewarded); nativeWait.rewarded = setTimeout(() => {}, 60000);
+    try{ window.FahlawaApp.showRewarded(); }catch(e){ toast("مفيش إعلان متاح دلوقتي"); }
+    return;
+  }
   const l = $("#layer"); let n = 10;
   l.innerHTML = `<div class="ad" role="dialog" aria-label="إعلان"><h2>فهلوة VIP 👑</h2><p>العب من غير كوين ولا إعلانات!<br>اشترك أو فعّل كود هدية من «باقة VIP».</p><div class="cd" id="adCd">${ar(n)}</div><p class="small">الكوين هتنزل بعد العد</p></div>`;
   const t = setInterval(() => { n--; const e = $("#adCd"); if(e) e.textContent = ar(n);
-    if(n <= 0){ clearInterval(t); l.innerHTML = ""; if(!userRef) return;
-      userRef.transaction(u => { if(!u) return u; const c = C(); if(now() - (u.ad || 0) < c.adCd * 60e3) return; u.ad = now(); u.c = Math.min(c.max, (u.c || 0) + c.adAdd); return u; })
-        .then(r => { if(r.committed){ toast("🪙 خدت " + ar(C().adAdd) + " كوين"); SFX.play("coin"); } }).catch(() => {}); } }, 1000);
+    if(n <= 0){ clearInterval(t); l.innerHTML = ""; grantAdCoins(); } }, 1000);
 }
 function saveProfile(){
   const nm = String(($("#pNm") || {}).value || "").trim().slice(0, 16);
