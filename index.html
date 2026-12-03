@@ -355,6 +355,7 @@ table.rules td:last-child{text-align:left;font-weight:800;white-space:nowrap}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
 @media (max-width:380px){.tiles{grid-template-columns:1fr 1fr}.tile b{font-size:1.1rem}.seg.icons{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* ---- app download promo ---- */
+.steps{padding-inline-start:22px;display:grid;gap:10px;line-height:1.7;text-align:right}
 .bdg{background:var(--red);color:#fff;border-radius:99px;padding:0 7px;margin-inline-start:6px;font-size:.8rem;line-height:1.4;display:inline-block}
 .apromo{position:fixed;inset:0;z-index:92;display:grid;place-items:center;padding:16px;background:rgba(34,16,77,.72);backdrop-filter:blur(4px);animation:apFade .25s ease-out}
 .apromo .ap-card{position:relative;width:min(440px,100%);max-height:94vh;overflow:auto;border:4px solid var(--ol);border-radius:28px;background:var(--card);color:var(--ink);box-shadow:0 10px 0 var(--ol),0 24px 60px rgba(0,0,0,.4);animation:apPop .5s cubic-bezier(.2,1.4,.4,1)}
@@ -1531,6 +1532,7 @@ function homeScreen(){
     <div class="grid2">
       <button class="btn sm teal" data-a="coins">🪙 الكوين</button>
       <button class="btn sm purple" data-a="rules">❓ إزاي ألعب</button>
+      ${canGetApp() ? `<button class="btn sm yellow" data-a="getapp">📲 تحميل التطبيق</button>` : ""}
       ${installEvt ? `<button class="btn sm green" data-a="install">📲 نزّل التطبيق</button>` : ""}
       ${"Notification" in window ? `<button class="btn sm ghost" data-a="notif">${S.get("fh-notif", false) ? "🔔 الإشعارات شغالة" : "🔕 شغّل الإشعارات"}</button>` : ""}
       ${isGuest() ? `<button class="btn sm white google" data-a="google"><span class="g">G</span> سجّل بجوجل</button>` : ""}
@@ -1709,6 +1711,16 @@ function renderSheet(){
 }
 const SHEETS = {
   raw(html){ return html || ""; },
+  getapp(){
+    if(IS_IOS) return sheetWrap("📲 فهلوة على الآيفون", `<ol class="steps"><li>افتح موقع فهلوة في <b>Safari</b>.</li><li>دوس زرار <b>المشاركة</b> (المربع اللي فيه سهم لفوق).</li><li>اختار <b>Add to Home Screen</b> (إضافة إلى الشاشة الرئيسية).</li><li>دوس <b>Add</b>، وهتلاقي فهلوة على شاشتك زي أي تطبيق 🎉</li></ol>`);
+    if(!IS_ANDROID) return sheetWrap("📲 تطبيق فهلوة", `<p class="center">التطبيق متاح لموبايلات <b>أندرويد</b>. افتح الموقع من موبايلك وحمّله من هناك.</p>`);
+    return sheetWrap("📲 جاري تحميل فهلوة...", `<p class="center small muted">لو التحميل ما بدأش، <a href="${esc(APP_APK_URL)}" download>دوس هنا</a>.</p>
+      <ol class="steps"><li>استنى لحد ما الملف ينزل، وافتحه من إشعار التحميل أو من «التنزيلات».</li>
+      <li>لو ظهرت رسالة «لا يسمح بتثبيت تطبيقات من هذا المصدر»، دوس <b>الإعدادات</b> وفعّل <b>السماح من هذا المصدر</b>، وارجع ودوس <b>تثبيت</b>.</li>
+      <li>لو ظهرت رسالة Play Protect، دوس <b>مزيد من التفاصيل</b> ثم <b>التثبيت على أي حال</b>.</li>
+      <li>افتح فهلوة وسجّل دخول بجوجل، وخد <b>٢٠ كوينز</b> هدية 🎁</li></ol>
+      <p class="small muted center">التطبيق من موقعنا مباشرة، حمّله من هنا بس.</p>`);
+  },
   coins(){
     const c = C(), ad = adState();
     return sheetWrap("🪙 الكوين", `<div class="balance">${ar(coins())} 🪙</div>
@@ -1836,6 +1848,17 @@ function mandatoryAd(){
 }
 /* ---- app download promo (web version only) ----
    Shows once after 2 finished games, never during a game. "Later" = not again this session; then again after 24h or 3 more games. */
+const APP_APK_URL = ""; /* <<< رابط ملف الـAPK للتحميل المباشر (مثلاً "fahlawa.apk" لو رفعته جنب index.html). فاضي = زرار التحميل مخفي */
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const IS_ANDROID = /Android/i.test(navigator.userAgent);
+const canGetApp = () => !inAppEnv() && (IS_IOS || !!APP_APK_URL);
+function getApp(){
+  openSheet("getapp");
+  if(!IS_IOS && IS_ANDROID && APP_APK_URL){
+    const a = document.createElement("a"); a.href = APP_APK_URL; a.download = "fahlawa.apk"; a.rel = "noopener";
+    document.body.appendChild(a); a.click(); a.remove();
+  }
+}
 const APP_DL_URL = ""; /* <<< حط هنا رابط صفحة تحميل التطبيق (https://...) — لحد ما تتحط النافذة مش هتظهر */
 const APP_PROMO = { first:2, again:3, hours:24, dlDays:7 };
 const appDemo = /[?&]appdemo=1/.test(location.search);
@@ -1843,7 +1866,7 @@ function inAppEnv(){ try{ return /; wv\)|FahlawaApp/i.test(navigator.userAgent) 
 function promoSess(v){ try{ if(v) sessionStorage.setItem("fh-app-sess", "1"); return sessionStorage.getItem("fh-app-sess") === "1"; }catch(e){ return false; } }
 function promoDue(){
   if(appDemo) return true;
-  if(!APP_DL_URL || inAppEnv() || promoSess()) return false;
+  if(!(APP_DL_URL || APP_APK_URL) || inAppEnv() || promoSess()) return false;
   const st = S.get("fh-app", {});
   if(st.dl && now() - st.dl < APP_PROMO.dlDays * 864e5) return false;
   if(!st.at) return (st.n || 0) >= APP_PROMO.first;
@@ -1890,7 +1913,7 @@ function showAppPromo(){
   const later = () => { if(!appDemo){ promoSess(true); const st = S.get("fh-app", {}); st.at = now(); st.nAt = st.n || 0; S.set("fh-app", st); } stop(); };
   el.querySelector("#apLater").onclick = later;
   el.onclick = e => { if(e.target === el) later(); };
-  el.querySelector("#apGo").onclick = () => { if(!appDemo){ promoSess(true); const st = S.get("fh-app", {}); st.at = now(); st.nAt = st.n || 0; st.dl = now(); S.set("fh-app", st); } setTimeout(stop, 300); };
+  el.querySelector("#apGo").onclick = e => { if(APP_APK_URL){ e.preventDefault(); setTimeout(() => { stop(); getApp(); }, 0); } if(!appDemo){ promoSess(true); const st = S.get("fh-app", {}); st.at = now(); st.nAt = st.n || 0; st.dl = now(); S.set("fh-app", st); } setTimeout(stop, 300); };
   document.addEventListener("keydown", onKey);
   /* if the host starts a new game while it's open, quietly close it (don't count as "later") */
   const chk = setInterval(() => { if(alive && !(R && R.game && R.game.ph === "end")) stop(); }, 800);
@@ -2550,6 +2573,7 @@ document.addEventListener("click", e => {
     case "rejInv": { const c = el.dataset.c; if(ME) ref("roomInv/" + ME.uid + "/" + c).remove(); return; }
     case "rejoin": { const c = REJOIN.code; REJOIN = null; return joinRoom(c); }
     case "norejoin": REJOIN = null; S.del("fh-last"); return render();
+    case "getapp": return getApp();
     case "install": if(installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } return;
     case "notif": return toggleNotif();
     case "doCreate": { const o = formToRoom(CR); if(!o.cat || !playableCats().some(c => c.k === o.cat)) return toast("اختار فئة"); return createRoom(o); }
