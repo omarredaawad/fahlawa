@@ -44,6 +44,7 @@ body[data-scr="daily"]{--g1:#11B86A;--g2:#12A8E8;--g3:#5B3BFF}
 body[data-scr="admin"]{--g1:#23135C;--g2:#4B2BB0;--g3:#B2248F}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{touch-action:manipulation}
 html{background:#2A1A6E}
 body{margin:0;min-height:100vh;color:#fff;font-family:var(--body);font-size:16px;line-height:1.6;direction:rtl;overflow-x:hidden;
   background:linear-gradient(150deg,var(--g1),var(--g2) 52%,var(--g3));background-attachment:fixed;transition:background .5s}
@@ -447,7 +448,7 @@ const dayKey = (t = Date.now()) => {   /* Cairo day (follows Egypt's daylight sa
 const monthKey = (t = Date.now()) => dayKey(t).slice(0, 7);
 const weekKey = (t = Date.now()) => { const d = new Date(dayKey(t) + "T00:00:00Z"); const day = (d.getUTCDay() + 1) % 7; d.setUTCDate(d.getUTCDate() - day); return "w" + d.toISOString().slice(0, 10); }; /* week starts Saturday */
 const emailKey = e => String(e || "").toLowerCase().replace(/\./g, ",");
-if((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3) document.documentElement.classList.add("lowfx");
+if((navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 3 || /FahlawaApp/i.test(navigator.userAgent)) document.documentElement.classList.add("lowfx"); /* inside the app: lighter background effects for smoother play */
 
 /* ================= sounds (WebAudio, no files) ================= */
 const SFX = (() => {
