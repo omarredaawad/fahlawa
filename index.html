@@ -1578,10 +1578,17 @@ function joinScreen(){
     <button class="btn block green" data-a="doJoin">🎮 ادخل والعب</button><button class="btn block ghost" data-a="doSpec">👀 ادخل كمشاهد</button></div></div>`;
 }
 function publicScreen(){ return `<div class="stack">${backBtn()}<h1 class="stage-title">🌍 الغرف العامة</h1><button class="btn block yellow" data-a="quick">⚡ ادخل أي غرفة بسرعة</button><div class="rooms" id="pubList"></div></div>`; }
+/* room order set by the admin (roomOrd/<code> = number; smaller = higher). Rooms without a number keep the default order below the pinned ones */
+let ROMORD = {};
+if(FB_OK) ref("roomOrd").on("value", s => { ROMORD = s.val() || {}; if($("#pubList")) renderPublicList(); }, () => {});
+function pubRows(){
+  const order = { w:0, p:1, e:2 }, o = k => typeof ROMORD[k] === "number" ? ROMORD[k] : Infinity;
+  return Object.keys(LIVE).filter(k => LIVE[k] && LIVE[k].pub && LIVE[k].st !== "e")
+    .sort((a, b) => (o(a) === o(b) ? 0 : o(a) < o(b) ? -1 : 1) || order[LIVE[a].st] - order[LIVE[b].st] || (LIVE[b].k || 0) - (LIVE[a].k || 0));
+}
 function renderPublicList(){
   const box = $("#pubList"); if(!box) return;
-  const order = { w:0, p:1, e:2 };
-  const rows = Object.keys(LIVE).filter(k => LIVE[k] && LIVE[k].pub && LIVE[k].st !== "e").sort((a, b) => order[LIVE[a].st] - order[LIVE[b].st] || (LIVE[b].k || 0) - (LIVE[a].k || 0));
+  const rows = pubRows();
   box.innerHTML = rows.map(k => { const r = LIVE[k]; const full = r.k >= r.mx;
     const pill = r.st === "w" ? `<span class="pill w">مستنيين</span>` : `<span class="pill p">بدأت · سؤال ${ar((r.qi || 0) + 1)}</span>`;
     return `<div class="room-row"><div class="ricon" style="--rc:${rcss(r.col)}">${esc(r.ic || "🎉")}</div><div class="info"><b>${esc(r.nm)}</b><span class="muted">${esc(catName(r.cat))} · 👥 ${ar(r.k || 0)}/${ar(r.mx)} ${r.lk ? "· 🔒" : ""}</span><div>${pill}${full ? ` <span class="pill x">مليانة</span>` : ""}</div></div>
@@ -2043,7 +2050,14 @@ const ADMIN_TABS = {
       .sort((a, b) => b.on - a.on);
     const stale = rows.filter(r => r.on === 0 || t - (r.m.created || 0) > 24 * 3600e3 && r.on === 0);
     const cats = catsAll().filter(c => c.k !== "mix");
-    return `<div class="card stack"><span class="ribbon-t" style="--c:var(--orange)">الغرف (${ar(rows.length)})</span>
+    const pr = pubRows();
+    const ordCard = `<div class="card stack"><span class="ribbon-t" style="--c:var(--pink)">↕️ ترتيب الغرف العامة (زي ما بتظهر للاعيبة)</span>
+      ${pr.map((k, i) => `<div class="arow"><b>${ar(i + 1)}</b><span class="ricon" style="--rc:${rcss(LIVE[k].col)};width:40px;height:40px;font-size:1.2rem">${esc(LIVE[k].ic || "🎉")}</span>
+        <div class="grow"><b>${esc(LIVE[k].nm)}</b>${typeof ROMORD[k] === "number" ? ` <span class="pill p">مثبّتة</span>` : ""}</div>
+        <button class="btn xs ghost" data-a="rUp" data-c="${esc(k)}" ${i === 0 ? "disabled" : ""}>⬆️</button><button class="btn xs ghost" data-a="rDown" data-c="${esc(k)}" ${i === pr.length - 1 ? "disabled" : ""}>⬇️</button></div>`).join("") || `<p class="small muted">مفيش غرف عامة شغالة دلوقتي.</p>`}
+      ${Object.keys(ROMORD).length ? `<button class="btn xs ghost" data-a="rOrdReset">↩️ رجّع الترتيب التلقائي</button>` : ""}
+      <p class="small muted">الترتيب بيتغيّر عند كل اللاعيبة فورًا، في الموقع والتطبيق.</p></div>`;
+    return ordCard + `<div class="card stack"><span class="ribbon-t" style="--c:var(--orange)">الغرف (${ar(rows.length)})</span>
       ${stale.length ? `<button class="btn sm red" data-a="rClean">🧹 امسح ${ar(stale.length)} غرفة فاضية</button>` : ""}
       ${rows.map(r => `<div class="arow"><span class="ricon" style="--rc:${rcss(r.m.col)};width:44px;height:44px;font-size:1.3rem">${esc(r.m.ic || "🎉")}</span>
         <div class="grow"><b>${esc(r.m.nm || r.k)}</b> <span class="pill ${r.g.ph === "lobby" ? "w" : r.g.ph === "end" ? "e" : "p"}">${r.g.ph === "lobby" ? "مستنيين" : r.g.ph === "end" ? "خلصت" : "شغالة"}</span>
@@ -2149,6 +2163,15 @@ async function adminAction(a, el){
     case "uUnvip": await ref("users/" + d.u + "/vip").remove(); return done();
     case "uBan": if(d.v === "1" && !confirm("متأكد إنك عاوز تحظره؟")) return; await ref("bans/" + d.u).set(d.v === "1" ? true : null); return done();
     case "rClose": if(!confirm("تقفل الغرفة " + d.c + "؟")) return; await ref("rooms/" + d.c).remove(); await ref("live/" + d.c).remove(); return done("الغرفة اتقفلت");
+    case "rUp": case "rDown": {
+      const list = pubRows(), i = list.indexOf(d.c), j = a === "rUp" ? i - 1 : i + 1;
+      if(i < 0 || j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]];
+      const upd = {}; Object.keys(ROMORD).forEach(k => { upd[k] = null; });
+      list.forEach((k, n) => { upd[k] = (n + 1) * 10; });
+      await ref("roomOrd").update(upd); loadAdmin(); return;
+    }
+    case "rOrdReset": await ref("roomOrd").remove(); loadAdmin(); return done("رجع الترتيب التلقائي");
     case "rWatch": return joinRoom(d.c, true);
     case "rClean": { const all = await once("rooms") || {}; let n = 0; for(const k in all){ const ps = Object.values(all[k].players || {}); if(!ps.some(p => p.on)){ await ref("rooms/" + k).remove(); await ref("live/" + k).remove().catch(() => {}); n++; } } return done("اتمسح " + ar(n) + " غرفة"); }
     case "cToggle": await ref("cats/" + d.k + "/off").set(d.v === "1" ? true : null); return done();
