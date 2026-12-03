@@ -725,8 +725,14 @@ function notify(msg, ms){
 }
 
 /* --- auth --- */
+/* inside the Android app Google blocks the web popup, so the app signs in natively and hands us an ID token */
+window.fahlawaGoogleToken = function(idToken, err){
+  if(!idToken || !FB_OK) return toast(err === "cancel" ? "اتلغى التسجيل" : "التسجيل ماتمّش، جرّب تاني", 4000);
+  auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(idToken)).catch(() => toast("التسجيل ماتمّش، جرّب تاني", 4000));
+};
 function signInGoogle(){
   if(!FB_OK) return toast("الاتصال مش جاهز");
+  if(window.FahlawaApp && typeof window.FahlawaApp.googleSignIn === "function"){ try{ window.FahlawaApp.googleSignIn(); }catch(e){ toast("التسجيل ماتمّش"); } return; }
   const p = new firebase.auth.GoogleAuthProvider(); p.setCustomParameters({ prompt:"select_account" });
   auth.signInWithPopup(p).catch(e => {
     if(e && (e.code === "auth/popup-blocked" || e.code === "auth/operation-not-supported-in-this-environment")) return auth.signInWithRedirect(p);
@@ -747,7 +753,7 @@ function signInGuest(nm, av){
     toast("مقدرناش ندخلك كضيف (" + c.replace("auth/", "") + ")", 6000);
   });
 }
-function signOut(){ leaveRoomQuiet(); if(auth) auth.signOut(); ME = null; U = null; ADM = null; go("login"); }
+function signOut(){ leaveRoomQuiet(); try{ if(window.FahlawaApp && window.FahlawaApp.googleSignOut) window.FahlawaApp.googleSignOut(); }catch(e){} if(auth) auth.signOut(); ME = null; U = null; ADM = null; go("login"); }
 
 let userRef = null, admRef = null, statusRef = null, banRef = null;
 function onAuth(user){
