@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>تحميل تطبيق فهلوة</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#2A1A6E;--ink:#22104D;--card:#fff;--muted:#61559A;--blue:#2F7BFF;--yellow:#FFD21F;--pink:#FF3DA5;--green:#1ED47A}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;font-family:"Segoe UI",Tahoma,Arial,sans-serif;font-weight:700;color:var(--ink);background:linear-gradient(160deg,#FF8A00,#FF3DA5 45%,#8B3DFF);display:grid;place-items:center;padding:20px 16px}
+.wrap{width:min(480px,100%);display:grid;gap:16px}
+.top{text-align:center;color:#fff;display:grid;gap:8px;justify-items:center}
+.top img{width:112px;height:112px;border:5px solid var(--ink);border-radius:28px;box-shadow:0 8px 0 var(--ink);background:#fff}
+h1{font-size:2.2rem;text-shadow:0 4px 0 var(--ink)}
+.gift{background:var(--yellow);border:4px solid var(--ink);border-radius:20px;box-shadow:0 6px 0 var(--ink);padding:12px 16px;text-align:center;font-size:1.1rem}
+.card{background:var(--card);border:4px solid var(--ink);border-radius:26px;box-shadow:0 8px 0 var(--ink);padding:18px}
+.dl{display:flex;align-items:center;justify-content:center;gap:10px;min-height:72px;border:4px solid var(--ink);border-radius:22px;background:linear-gradient(180deg,#6FA8FF,var(--blue));color:#fff;text-decoration:none;font-size:1.6rem;box-shadow:0 6px 0 var(--ink);text-shadow:0 2px 0 rgba(0,0,0,.3)}
+.dl:active{transform:translateY(4px);box-shadow:0 2px 0 var(--ink)}
+.meta{text-align:center;color:var(--muted);font-size:.9rem;margin-top:10px}
+h2{font-size:1.2rem;margin-bottom:10px}
+ol{padding-inline-start:22px;display:grid;gap:9px;line-height:1.7}
+.note{font-size:.92rem;color:var(--muted);font-weight:600;margin-top:10px;line-height:1.7}
+.alt{text-align:center;color:#fff;text-shadow:0 2px 0 var(--ink)}
+.alt a{color:#fff}
+#nd{display:none;text-align:center;color:var(--pink)}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><img src="icon-192.png" alt="فهلوة"><h1>تطبيق فهلوة</h1><div>ورينا فهلوتك!</div></div>
+  <div class="gift">🎁 حمّل التطبيق وخد <b>٢٠ كوينز</b> هدية، وشارك في بطولات حصرية</div>
+  <div class="card">
+    <a class="dl" id="dl" href="fahlawa.apk" download>📲 تحميل التطبيق (أندرويد)</a>
+    <div class="meta">ملف APK · الإصدار ١٫٠</div>
+    <div id="nd" class="meta">التحميل ده متاح على موبايلات أندرويد بس.</div>
+  </div>
+  <div class="card">
+    <h2>إزاي تثبّته؟</h2>
+    <ol>
+      <li>دوس على زرار «تحميل التطبيق» وانتظر لحد ما الملف ينزل.</li>
+      <li>افتح الملف من إشعار التحميل أو من «التنزيلات».</li>
+      <li>لو ظهرت رسالة «لأسباب أمنية لا يسمح بتثبيت تطبيقات من هذا المصدر»، دوس <b>الإعدادات</b> وفعّل <b>السماح من هذا المصدر</b>، وارجع ودوس <b>تثبيت</b>.</li>
+      <li>لو ظهرت رسالة من Play Protect، دوس <b>مزيد من التفاصيل</b> ثم <b>التثبيت على أي حال</b>.</li>
+      <li>افتح فهلوة وسجّل دخول بجوجل واستمتع!</li>
+    </ol>
+    <p class="note">التطبيق من موقعنا مباشرة، مش من متجر جوجل. حمّله من هذه الصفحة فقط.</p>
+  </div>
+  <p class="alt">معاك آيفون؟ افتح <a href="./">فهلوة</a> في Safari، دوس زرار المشاركة، واختار <b>Add to Home Screen</b>.</p>
+</main>
+<script>
+if(!/Android/i.test(navigator.userAgent)){ var n=document.getElementById('nd'); if(n) n.style.display='block'; }
+</script>
+</body>
+</html>

@@ -1856,7 +1856,7 @@ function mandatoryAd(){
 }
 /* ---- app download promo (web version only) ----
    Shows once after 2 finished games, never during a game. "Later" = not again this session; then again after 24h or 3 more games. */
-const APP_APK_URL = ""; /* <<< رابط ملف الـAPK للتحميل المباشر (مثلاً "fahlawa.apk" لو رفعته جنب index.html). فاضي = زرار التحميل مخفي */
+const APP_APK_URL = "fahlawa.apk"; /* <<< رابط ملف الـAPK للتحميل المباشر (مثلاً "fahlawa.apk" لو رفعته جنب index.html). فاضي = زرار التحميل مخفي */
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
 const canGetApp = () => !inAppEnv() && (IS_IOS || !!APP_APK_URL);
