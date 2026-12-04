@@ -1533,7 +1533,7 @@ function homeScreen(){
     <div class="grid2">
       <button class="btn sm teal" data-a="coins">🪙 الكوين</button>
       <button class="btn sm purple" data-a="rules">❓ إزاي ألعب</button>
-      ${canGetApp() ? `<button class="btn sm yellow" data-a="getapp">📲 تحميل التطبيق</button>` : ""}
+      ${canGetApp() ? `<button class="btn sm yellow" data-a="getapp" data-p="a">🤖 تحميل التطبيق للأندرويد</button><button class="btn sm yellow" data-a="getapp" data-p="i">🍎 تحميل التطبيق للآيفون</button>` : ""}
       ${installEvt && !canGetApp() ? `<button class="btn sm green" data-a="install">📲 نزّل التطبيق</button>` : ""}
       ${"Notification" in window ? `<button class="btn sm ghost" data-a="notif">${S.get("fh-notif", false) ? "🔔 الإشعارات شغالة" : "🔕 شغّل الإشعارات"}</button>` : ""}
       ${isGuest() ? `<button class="btn sm white google" data-a="google"><span class="g">G</span> سجّل بجوجل</button>` : ""}
@@ -1720,9 +1720,13 @@ function renderSheet(){
 const SHEETS = {
   raw(html){ return html || ""; },
   getapp(){
-    if(IS_IOS) return sheetWrap("📲 فهلوة على الآيفون", `<ol class="steps"><li>افتح موقع فهلوة في <b>Safari</b>.</li><li>دوس زرار <b>المشاركة</b> (المربع اللي فيه سهم لفوق).</li><li>اختار <b>Add to Home Screen</b> (إضافة إلى الشاشة الرئيسية).</li><li>دوس <b>Add</b>، وهتلاقي فهلوة على شاشتك زي أي تطبيق 🎉</li></ol>`);
-    if(!IS_ANDROID) return sheetWrap("📲 تطبيق فهلوة", `<p class="center">التطبيق متاح لموبايلات <b>أندرويد</b>. افتح الموقع من موبايلك وحمّله من هناك.</p>`);
-    return sheetWrap("📲 جاري تحميل فهلوة...", `<p class="center small muted">لو التحميل ما بدأش، <a href="${esc(APP_APK_URL)}" download>دوس هنا</a>.</p>
+    if(GETAPP_P === "i") return sheetWrap("🍎 تحميل فهلوة للآيفون", `<p class="center small muted">من غير ما تنزّل حاجة من المتجر، 4 خطوات بس:</p>
+      <ol class="steps"><li>افتح موقع فهلوة في <b>Safari</b> (مش كروم).</li>
+      <li>دوس زرار <b>المشاركة</b> (المربع اللي فيه سهم لفوق، تحت في النص).</li>
+      <li>اسحب لتحت واختار <b>Add to Home Screen</b> (إضافة إلى الشاشة الرئيسية).</li>
+      <li>دوس <b>Add</b>، وهتلاقي فهلوة على شاشتك زي أي تطبيق 🎉</li></ol>`);
+    const note = IS_ANDROID ? "" : `<p class="center small muted">ده تحميل لموبايلات <b>أندرويد</b>. افتح الموقع من موبايلك الأندرويد، أو <a href="${esc(APP_APK_URL)}" download>نزّل الملف من هنا</a>.</p>`;
+    return sheetWrap("🤖 تحميل فهلوة للأندرويد", `${note}${IS_ANDROID ? `<p class="center small muted">لو التحميل ما بدأش، <a href="${esc(APP_APK_URL)}" download>دوس هنا</a>.</p>` : ""}
       <ol class="steps"><li>استنى لحد ما الملف ينزل، وافتحه من إشعار التحميل أو من «التنزيلات».</li>
       <li>لو ظهرت رسالة «لا يسمح بتثبيت تطبيقات من هذا المصدر»، دوس <b>الإعدادات</b> وفعّل <b>السماح من هذا المصدر</b>، وارجع ودوس <b>تثبيت</b>.</li>
       <li>لو ظهرت رسالة Play Protect، دوس <b>مزيد من التفاصيل</b> ثم <b>التثبيت على أي حال</b>.</li>
@@ -1859,10 +1863,12 @@ function mandatoryAd(){
 const APP_APK_URL = "fahlawa.apk"; /* <<< رابط ملف الـAPK للتحميل المباشر (مثلاً "fahlawa.apk" لو رفعته جنب index.html). فاضي = زرار التحميل مخفي */
 const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const IS_ANDROID = /Android/i.test(navigator.userAgent);
-const canGetApp = () => !inAppEnv() && (IS_IOS || !!APP_APK_URL);
-function getApp(){
+const canGetApp = () => !inAppEnv();
+let GETAPP_P = "a";
+function getApp(p){
+  GETAPP_P = p || (IS_IOS ? "i" : "a");
   openSheet("getapp");
-  if(!IS_IOS && IS_ANDROID && APP_APK_URL){
+  if(GETAPP_P === "a" && IS_ANDROID && APP_APK_URL){
     const a = document.createElement("a"); a.href = APP_APK_URL; a.download = "fahlawa.apk"; a.rel = "noopener";
     document.body.appendChild(a); a.click(); a.remove();
   }
@@ -2597,7 +2603,7 @@ document.addEventListener("click", e => {
     case "rejInv": { const c = el.dataset.c; if(ME) ref("roomInv/" + ME.uid + "/" + c).remove(); return; }
     case "rejoin": { const c = REJOIN.code; REJOIN = null; return joinRoom(c); }
     case "norejoin": REJOIN = null; S.del("fh-last"); return render();
-    case "getapp": return getApp();
+    case "getapp": return getApp(el.dataset.p);
     case "install": if(installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; render(); }); } return;
     case "notif": return toggleNotif();
     case "doCreate": { const o = formToRoom(CR); if(!o.cat || !playableCats().some(c => c.k === o.cat)) return toast("اختار فئة"); return createRoom(o); }
