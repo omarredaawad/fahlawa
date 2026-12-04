@@ -354,6 +354,7 @@ table.rules td:last-child{text-align:left;font-weight:800;white-space:nowrap}
 .foot a{color:#fff;opacity:.9}
 #app > *{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
 #app[data-keep] > *{animation:none}
+.updbar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:95;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;justify-content:space-between;background:#22104D;color:#fff;border:3px solid var(--ol);border-radius:20px;padding:10px 14px;font-weight:800;box-shadow:0 8px 28px rgba(20,0,60,.45);animation:up .25s ease-out}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
 @media (max-width:380px){.tiles{grid-template-columns:1fr 1fr}.tile b{font-size:1.1rem}.seg.icons{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* ---- app download promo ---- */
@@ -2651,6 +2652,25 @@ setInterval(() => {
   if(isStaff() && Date.now() - lastBdg > 60000) refreshBadges();
   if(Date.now() - lastSlow > 15000){ lastSlow = Date.now(); walletTick(); if(SHEET && SHEET.name === "coins") renderSheet(); }
 }, 250);
+/* ===== إشعار تحديث اللعبة: بيقارن نسخة الموقع (ETag) كل فترة ===== */
+let _verTag = null, _updShown = false;
+async function siteTag(){ try{ const r = await fetch("index.html", { method:"HEAD", cache:"no-store" }); return r.headers.get("etag") || r.headers.get("last-modified") || null; }catch(e){ return null; } }
+async function checkUpdate(){
+  if(_updShown || document.hidden) return;
+  const t = await siteTag(); if(!t) return;
+  if(_verTag === null){ _verTag = t; return; }
+  if(t === _verTag) return;
+  if(R && R.game && R.game.ph !== "lobby" && R.game.ph !== "end") return;   /* مش في نص جيم */
+  _updShown = true;
+  const el = document.createElement("div"); el.className = "updbar"; el.setAttribute("role", "status");
+  el.innerHTML = `<span>🆕 فيه تحديث جديد للعبة</span><button class="btn xs yellow" id="updGo">حدّث دلوقتي</button><button class="btn xs ghost" id="updLater" aria-label="إغلاق">✕</button>`;
+  document.body.appendChild(el);
+  $("#updGo").onclick = () => location.reload();
+  $("#updLater").onclick = () => { el.remove(); setTimeout(() => { _updShown = false; }, 10 * 60e3); };
+}
+setTimeout(checkUpdate, 4000);
+setInterval(checkUpdate, 5 * 60e3);
+document.addEventListener("visibilitychange", () => { if(!document.hidden) checkUpdate(); });
 document.addEventListener("visibilitychange", () => {
   if(document.hidden || !R) return;
   const p = P(R.me); if(p && !p.on) ref("rooms/" + R.code + "/players/" + R.me).update({ on:true }).catch(() => {});
