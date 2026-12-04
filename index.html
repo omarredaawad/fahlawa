@@ -353,6 +353,7 @@ table.rules td:last-child{text-align:left;font-weight:800;white-space:nowrap}
 .foot{display:flex;justify-content:center;gap:14px;font-size:.8rem}
 .foot a{color:#fff;opacity:.9}
 #app > *{animation:pop .3s cubic-bezier(.2,1.4,.4,1)}
+#app[data-keep] > *{animation:none}
 @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.97)}}
 @media (max-width:380px){.tiles{grid-template-columns:1fr 1fr}.tile b{font-size:1.1rem}.seg.icons{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* ---- app download promo ---- */
@@ -747,7 +748,10 @@ function signInGoogle(){
 function signInGuest(nm, av){
   GUEST.nm = String(nm || "").trim().slice(0, 16) || "ضيف"; GUEST.av = av || "😎"; saveGuest();
   if(auth.currentUser && auth.currentUser.isAnonymous){ onAuth(auth.currentUser); return; }
-  auth.signInAnonymously().catch(e => {
+  /* دخول ضيف جديد مرة واحدة كل يومين لكل جهاز */
+  const GUEST_GAP = 48 * 3600e3, last = +S.get("fh-guest-at", 0) || 0, left = last + GUEST_GAP - Date.now();
+  if(left > 0){ const h = Math.ceil(left / 3600e3); return toast("دخول الضيف متاح مرة كل يومين على الجهاز. جرّب كمان " + (h >= 24 ? ar(Math.ceil(h / 24)) + " يوم" : ar(h) + " ساعة") + "، أو سجّل بجوجل دلوقتي 🔑", 6000); }
+  auth.signInAnonymously().then(() => { S.set("fh-guest-at", Date.now()); }).catch(e => {
     const c = (e && e.code) || "";
     if(c === "auth/operation-not-allowed" || c === "auth/admin-restricted-operation") return toast("دخول الضيف مقفول: لازم تفعّل Anonymous في Firebase ← Authentication ← Sign-in method", 7000);
     if(c === "auth/network-request-failed") return toast("النت ضعيف، جرّب تاني", 4000);
@@ -1492,7 +1496,8 @@ const meAv = () => PHOTO() ? `<img class="av" src="${esc(PHOTO())}" alt="" refer
 let pickAv = GUEST.av || "😎";
 function loginScreen(){
   if(!FB_OK) return `<div class="stack center"><h1 class="stage-title">فهلوة</h1><div class="card">الاتصال مش متاح دلوقتي. اتأكد من النت وجرّب تاني.</div></div>`;
-  if(!authReady) return `<div class="stack center"><h1 class="stage-title">⏳</h1></div>`;
+  /* مسجّل دخول وبنحمّل بياناته: ما نظهرش شاشة الدخول لحظة */
+  if(!authReady || (ME && !BAN && !(ME.guest && !GUEST.nm))) return `<div class="stack center" style="padding-top:14vh"><img src="splash.png" alt="فهلوة" width="220" height="220" style="width:220px;height:220px;border-radius:44px;margin:0 auto;display:block"><div class="brand" style="font-size:2rem">فهلوة</div><p class="on-stage" style="font-weight:800">سر لمّتنا</p></div>`;
   return `<div class="stack">
     <div class="center" style="padding-top:20px"><div class="brand" style="font-size:3.6rem">فهلوة</div><p class="on-stage" style="font-weight:800;font-size:1.15rem">لعبة أسئلة جماعية من الموبايل 🎉 العب مع صحابك في نفس الغرفة</p></div>
     <div class="card ribbon stack"><span class="ribbon-t" style="--c:var(--blue)">ادخل بحسابك</span>
@@ -1502,7 +1507,7 @@ function loginScreen(){
       <label class="f">اسمك<input type="text" id="gName" maxlength="16" value="${esc(GUEST.nm)}" placeholder="اكتب اسمك"></label>
       <div class="seg icons" id="avPick">${AVATARS.slice(0, 12).map(a => `<button data-av="${a}" aria-pressed="${a === pickAv}">${a}</button>`).join("")}</div>
       <button class="btn block orange" data-a="guest">🎮 ادخل كضيف (${ar(C().trials)} جيمات تجربة)</button></div>
-    <div class="foot"><a href="privacy.html">الخصوصية والشروط</a></div></div>`;
+    <div class="foot"><a href="privacy.html">الخصوصية</a> · <a href="terms.html">شروط المسابقات</a></div></div>`;
 }
 /* ---------- home ---------- */
 let installEvt = null;
@@ -1539,7 +1544,7 @@ function homeScreen(){
       ${isGuest() ? `<button class="btn sm white google" data-a="google"><span class="g">G</span> سجّل بجوجل</button>` : ""}
       <button class="btn sm ghost" data-a="logout">🚪 خروج</button>
     </div>
-    <div class="foot"><a href="privacy.html">الخصوصية والشروط</a></div></div>`;
+    <div class="foot"><a href="privacy.html">الخصوصية</a> · <a href="terms.html">شروط المسابقات</a></div></div>`;
 }
 /* ---------- create ---------- */
 let CR = null;
@@ -2541,16 +2546,22 @@ function go(s){
   if(s !== "daily") DLY = DLY && DLY.i < DLY.qs.length ? DLY : null;
   render(); window.scrollTo(0, 0);
 }
+let _lastScr = "", _lastHtml = "";
 function render(){
   renderChips();
-  if(screen === "room"){ renderRoom(); return; }
+  if(screen === "room"){ _lastScr = "room"; renderRoom(); return; }
   showChatFab(false);
   document.body.dataset.scr = screen === "banned" ? "login" : screen;
   const f = SCREENS[screen] || homeScreen;
   const app = $("#app");
   const keepId = document.activeElement && app.contains(document.activeElement) && document.activeElement.id;
   const keepVal = keepId ? document.activeElement.value : null;
-  app.innerHTML = f();
+  const html = f(), same = _lastScr === screen;
+  _lastScr = screen;
+  if(same && screen === "home" && html === _lastHtml && app.childElementCount){ if(SHEET) renderSheet(); return; }
+  _lastHtml = html;
+  app.toggleAttribute("data-keep", same);
+  app.innerHTML = html;
   if(keepId){ const e = document.getElementById(keepId); if(e){ if(keepVal != null && "value" in e) e.value = keepVal; e.focus(); } }
   if(screen === "create") bindRoomForm(CR);
   if(screen === "public") renderPublicList();
