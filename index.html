@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>فهلوة</title>
@@ -530,7 +530,6 @@ let CUSTOM_CATS = {};   /* /cats/<k> = {nm, ic, img, off} : admin-made categorie
 let QDB = {};           /* /questions */
 let QOFF = {};          /* /qoff */
 let CAT_ORD = {};       /* /catOrd/<k> = number (admin sets the order of the rooms/categories) */
-if(FB_OK) ref("catOrd").on("value", s => { CAT_ORD = s.val() || {}; if(screen === "create" || screen === "home") render(); if(screen === "admin" && AD.tab === "rooms") loadAdmin(); }, () => {});
 function catsAll(){
   const out = CAT_LIST.map(c => Object.assign({}, c, CUSTOM_CATS[c.k] ? { off:!!CUSTOM_CATS[c.k].off } : {}));
   for(const k in CUSTOM_CATS){ if(!CAT_LIST.some(c => c.k === k)){ const c = CUSTOM_CATS[k]; out.push({ k, nm:String(c.nm || k), ic:String(c.ic || "❓"), c1:c.c1 || "#2F7BFF", c2:c.c2 || "#FF3DA5", img:!!c.img, off:!!c.off, custom:1 }); } }
@@ -703,6 +702,7 @@ function saveGuest(){ S.set("fh-guest", GUEST); }
 
 /* --- listeners that are the same for everyone --- */
 function startPublicListeners(){
+  ref("catOrd").on("value", s => { CAT_ORD = s.val() || {}; if(screen === "create" || screen === "home") render(); if(screen === "admin" && AD.tab === "rooms") loadAdmin(); }, () => {});
   ref("config").on("value", s => { const v = s.val() || {}; CFG = Object.assign(JSON.parse(JSON.stringify(DEF_CFG)), v); checkBroadcast(); if(screen === "admin" || SHEET) renderChips(); else render(); });
   ref("questions").on("value", s => { const before = countCustom(); QDB = s.val() || {}; const after = countCustom(); notifyContent(before, after); if(screen !== "room" && screen !== "admin" && !SHEET) render(); });
   ref("qoff").on("value", s => { QOFF = s.val() || {}; });
