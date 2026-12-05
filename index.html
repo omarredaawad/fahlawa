@@ -1981,7 +1981,7 @@ function adminScreen(){
   if(!tabs.length) return `<div class="stack">${backBtn()}<h1 class="stage-title">🛠️ الإدارة</h1><div class="card">إنت مشرف بس لسه المالك ماإدّاكش أي صلاحية.</div></div>`;
   if(!AD.tab || !tabs.some(t => t[0] === AD.tab)) AD.tab = tabs[0][0];
   return `<div class="stack">${backBtn()}<h1 class="stage-title">🛠️ لوحة الإدارة</h1>
-    <div class="row" style="justify-content:flex-end"><button class="btn xs teal" data-a="exportCfg">💾 تصدير الإعدادات (Backup)</button></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn xs teal" data-a="exportCfg">💾 نسخة احتياطية (إعدادات + أسئلة)</button><button class="btn xs ghost" data-a="importQ">📥 استرجاع من ملف</button></div>
     <div class="tabs">${tabs.map(t => `<button data-a="atab" data-t="${t[0]}" aria-pressed="${AD.tab === t[0]}">${t[1]}${bdgHtml(t[0])}</button>`).join("")}</div>
     <div class="stack" id="adBody"><div class="card center">⏳ بنحمّل...</div></div></div>`;
 }
@@ -2430,10 +2430,30 @@ const CT_ACT = {
   async exportCfg(){
     if(!isStaff()) return;
     toast("⏳ جاري تجهيز ملف الإعدادات...");
-    const [cats, qoff, config, contests] = await Promise.all([once("cats"), once("qoff"), once("config"), once("contests")]);
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), cats, qoff, config, contests }, null, 2)], { type:"application/json" });
-    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fahlawa-config-backup.json"; a.click();
-    toast("✅ تم تنزيل ملف الإعدادات");
+    const [cats, qoff, config, contests, questions] = await Promise.all([once("cats"), once("qoff"), once("config"), once("contests"), once("questions")]);
+    const nQ = Object.values(questions || {}).reduce((n, c) => n + Object.keys(c || {}).length, 0);
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), cats, qoff, config, contests, questions }, null, 2)], { type:"application/json" });
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fahlawa-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
+    toast("✅ تم تنزيل النسخة الاحتياطية (" + ar(nQ) + " سؤال)", 4500);
+  },
+  importQ(){
+    if(!isStaff()) return;
+    const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json,.json";
+    inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if(!f) return;
+      let j; try{ j = JSON.parse(await f.text()); }catch(e){ return toast("الملف مش سليم ❌"); }
+      const qs = j && j.questions; if(!qs || typeof qs !== "object") return toast("الملف ده مفيهوش أسئلة (اعمل تصدير جديد من النسخة الجديدة)", 5000);
+      const items = []; Object.keys(qs).forEach(cat => Object.keys(qs[cat] || {}).forEach(id => items.push([cat, id, qs[cat][id]])));
+      if(!items.length) return toast("الملف مفيهوش أسئلة");
+      if(!confirm("هيتم استرجاع " + items.length + " سؤال (الأسئلة الموجودة مش هتتغيّر ولا هتتكرر). تكمّل؟")) return;
+      let ok = 0, skip = 0; toast("⏳ بنسترجع الأسئلة...", 4000);
+      for(let i = 0; i < items.length; i += 25){
+        await Promise.all(items.slice(i, i + 25).map(([c, id, v]) => ref("questions/" + c + "/" + id).set(v).then(() => { ok++; }).catch(() => { skip++; })));
+      }
+      if(j.cats && typeof j.cats === "object") await Promise.all(Object.keys(j.cats).map(k => ref("cats/" + k).set(j.cats[k]).catch(() => {})));
+      toast("✅ اترجع " + ar(ok) + " سؤال" + (skip ? " (" + ar(skip) + " موجودين قبل كده)" : ""), 6000);
+    };
+    inp.click();
   }
 };
 
@@ -2590,7 +2610,7 @@ document.addEventListener("click", e => {
   const a = el.dataset.a;
   if(a === "closeBg"){ if(e.target === el) closeSheet(); return; }
   if(el.tagName === "INPUT") return;
-  if(screen === "admin" && (el.closest("#adBody") || a === "atab" || a === "exportCfg" || a === "uSaveStats")){ if(a === "copy") return copyText(el.dataset.v); adminAction(a, el); return; }
+  if(screen === "admin" && (el.closest("#adBody") || a === "atab" || a === "exportCfg" || a === "importQ" || a === "uSaveStats")){ if(a === "copy") return copyText(el.dataset.v); adminAction(a, el); return; }
   if(R && ROOM_ACTS.has(a)){ SFX.play("click"); roomAction(a, el); return; }
   if(screen === "room" && a === "profile") return toast("اخرج من الغرفة الأول عشان تفتح البروفايل");
   SFX.play("click");
