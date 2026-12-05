@@ -503,6 +503,8 @@ RAW.bus=[["e","اكتب اسم ولد بيبدأ بحرف «ا»",["أحمد","�
    RAW (bank.js) items: [d, question, answers[], era|"c"|"" , eg(1)|"" , imageUrl?]
    Custom questions from the admin live in /questions/<cat>/<id> = {d,q,a:[],img?}. */
 const CAT_LIST = [
+  { k:"film_img",   nm:"اعرف الفيلم من الصورة",   ic:"🎞️", c1:"#FF8A00", c2:"#8B3DFF", img:1 },
+  { k:"actor_eyes", nm:"اعرف الممثل من عينيه",   ic:"👁️", c1:"#2F7BFF", c2:"#FF3DA5", img:1 },
   { k:"mix",        nm:"عشوائي",                 ic:"🎲", c1:"#FF3DA5", c2:"#8B3DFF" },
   { k:"movies",     nm:"أفلام",                  ic:"🎬", c1:"#FF8A00", c2:"#FF3DA5" },
   { k:"series",     nm:"مسلسلات",                ic:"📺", c1:"#8B3DFF", c2:"#2F7BFF" },
@@ -517,7 +519,6 @@ const CAT_LIST = [
   { k:"celebs",     nm:"مشاهير",                 ic:"⭐", c1:"#FFD21F", c2:"#FF3DA5", dark:1 },
   { k:"religion",   nm:"أسئلة دينية",            ic:"🕌", c1:"#0FA37F", c2:"#12C6E8" },
   { k:"flags",      nm:"اعرف الدولة من الصورة",   ic:"🚩", c1:"#FF4060", c2:"#2F7BFF", img:1 },
-  { k:"film_img",   nm:"اعرف الفيلم من الصورة",   ic:"🎞️", c1:"#FF8A00", c2:"#8B3DFF", img:1 },
   { k:"series_img", nm:"اعرف المسلسل من الصورة",  ic:"📸", c1:"#8B3DFF", c2:"#FF3DA5", img:1 },
   { k:"char_img",   nm:"اعرف الشخصية من الصورة",  ic:"🦸", c1:"#FF3DA5", c2:"#FF4060", img:1 },
   { k:"player_img", nm:"اعرف اللاعب من الصورة",   ic:"👟", c1:"#1ED47A", c2:"#2F7BFF", img:1 },
@@ -528,9 +529,13 @@ const MIN_ROOM_Q = 10;
 let CUSTOM_CATS = {};   /* /cats/<k> = {nm, ic, img, off} : admin-made categories or overrides */
 let QDB = {};           /* /questions */
 let QOFF = {};          /* /qoff */
+let CAT_ORD = {};       /* /catOrd/<k> = number (admin sets the order of the rooms/categories) */
+if(FB_OK) ref("catOrd").on("value", s => { CAT_ORD = s.val() || {}; if(screen === "create" || screen === "home") render(); if(screen === "admin" && AD.tab === "rooms") loadAdmin(); }, () => {});
 function catsAll(){
   const out = CAT_LIST.map(c => Object.assign({}, c, CUSTOM_CATS[c.k] ? { off:!!CUSTOM_CATS[c.k].off } : {}));
   for(const k in CUSTOM_CATS){ if(!CAT_LIST.some(c => c.k === k)){ const c = CUSTOM_CATS[k]; out.push({ k, nm:String(c.nm || k), ic:String(c.ic || "❓"), c1:c.c1 || "#2F7BFF", c2:c.c2 || "#FF3DA5", img:!!c.img, off:!!c.off, custom:1 }); } }
+  out.forEach((c, i) => { c._i = i; });
+  out.sort((x, y) => { const ox = typeof CAT_ORD[x.k] === "number" ? CAT_ORD[x.k] : Infinity, oy = typeof CAT_ORD[y.k] === "number" ? CAT_ORD[y.k] : Infinity; return ox === oy ? x._i - y._i : ox < oy ? -1 : 1; });
   return out;
 }
 const catMeta = k => catsAll().find(c => c.k === k) || { k, nm:k, ic:"❓", c1:"#2F7BFF", c2:"#8B3DFF" };
@@ -1023,7 +1028,7 @@ function leaveRoomQuiet(){
   }
   /* only the leader closes the room, and only when nobody else is in it; everyone else just removes themselves */
   const iAmHost = r.meta && r.meta.host === r.me;
-  if(iAmHost && !others.length){ ref("live/" + r.code).remove().catch(() => {}); ref("rooms/" + r.code).remove().catch(() => {}); }
+  if(!others.length){ ref("live/" + r.code).remove().catch(() => {}); ref("rooms/" + r.code).remove().catch(() => {}); }
   else { const me = ref(base + "players/" + r.me); me.onDisconnect().cancel(); me.remove().catch(() => {}); }
   S.del("fh-last");
   closeChat();
@@ -1981,7 +1986,7 @@ function adminScreen(){
   if(!tabs.length) return `<div class="stack">${backBtn()}<h1 class="stage-title">🛠️ الإدارة</h1><div class="card">إنت مشرف بس لسه المالك ماإدّاكش أي صلاحية.</div></div>`;
   if(!AD.tab || !tabs.some(t => t[0] === AD.tab)) AD.tab = tabs[0][0];
   return `<div class="stack">${backBtn()}<h1 class="stage-title">🛠️ لوحة الإدارة</h1>
-    <div class="row" style="justify-content:flex-end"><button class="btn xs teal" data-a="exportCfg">💾 نسخة احتياطية (إعدادات + أسئلة)</button><button class="btn xs ghost" data-a="importQ">📥 استرجاع من ملف</button></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn xs teal" data-a="exportCfg">💾 نسخة احتياطية (إعدادات + أسئلة)</button><button class="btn xs ghost" data-a="importQ">📥 استرجاع من ملف</button><button class="btn xs ghost" data-a="importSeed">🗂️ استرجاع أسئلة الموقع</button></div>
     <div class="tabs">${tabs.map(t => `<button data-a="atab" data-t="${t[0]}" aria-pressed="${AD.tab === t[0]}">${t[1]}${bdgHtml(t[0])}</button>`).join("")}</div>
     <div class="stack" id="adBody"><div class="card center">⏳ بنحمّل...</div></div></div>`;
 }
@@ -2021,7 +2026,7 @@ const ADMIN_TABS = {
     const wk = dr.reduce((n, x) => n + (x.games || 0), 0), wkNew = dr.reduce((n, x) => n + (x.new || 0), 0);
     const catRows = Object.keys(catsAll || {}).map(k => [catName(k), catsAll[k]]).sort((a, b) => b[1] - a[1]).slice(0, 10);
     const roomRows = Object.values(roomsAll || {}).map(r => [(r.ic || "") + " " + (r.nm || ""), r.g || 0]).sort((a, b) => b[1] - a[1]).slice(0, 8);
-    return `<div class="kpis">${kpi(tot || 0, "👥 كل المستخدمين")}${kpi(Object.keys(statusAll || {}).length, "🟢 أونلاين دلوقتي")}${kpi(live.length, "🚪 غرف شغالة")}
+    return `<div class="kpis">${kpi(tot || 0, "👥 كل المستخدمين")}${kpi(Object.values(statusAll || {}).filter(t => typeof t === "number" && now() - t < 150000).length, "🟢 أونلاين دلوقتي")}${kpi(live.length, "🚪 غرف شغالة")}
       ${kpi(dr[0].games || 0, "🎮 ماتشات النهارده")}${kpi(wk, "📅 ماتشات الأسبوع")}${kpi(dr[0].new || 0, "🆕 جداد النهارده")}${kpi(wkNew, "🆕 جداد الأسبوع")}${kpi(live.reduce((n, r) => n + (r.k || 0), 0), "🎯 لاعيبة في الغرف")}</div>
       <div class="card"><span class="ribbon-t" style="--c:var(--blue)">الماتشات آخر ٧ أيام</span>${hbars(days.map((d, i) => [d.slice(5), dr[i].games || 0]))}</div>
       <div class="card"><span class="ribbon-t" style="--c:var(--pink)">أكتر الفئات لعبًا</span>${hbars(catRows)}</div>
@@ -2075,8 +2080,10 @@ const ADMIN_TABS = {
         <div class="grow"><b>${esc(r.m.nm || r.k)}</b> <span class="pill ${r.g.ph === "lobby" ? "w" : r.g.ph === "end" ? "e" : "p"}">${r.g.ph === "lobby" ? "مستنيين" : r.g.ph === "end" ? "خلصت" : "شغالة"}</span>
         <div class="small muted">كود ${esc(r.k)} · ${esc(catName(r.m.cat))} · 🟢 ${ar(r.on)}/${ar(r.m.mx || 0)} · ماتش رقم ${ar(r.g.g || 0)} ${r.m.pub ? "· عامة" : "· خاصة"}</div></div>
         <button class="btn xs ghost" data-a="rWatch" data-c="${esc(r.k)}">👀 اتفرج</button><button class="btn xs red" data-a="rClose" data-c="${esc(r.k)}">✖ اقفل</button></div>`).join("") || "<p>مفيش غرف</p>"}</div>
-      <div class="card stack"><span class="ribbon-t" style="--c:var(--purple)">الفئات</span>
+      <div class="card stack"><span class="ribbon-t" style="--c:var(--purple)">الفئات (رتّبهم بالأسهم، اللي فوق بيظهر أول للاعيبة)</span>
+      ${Object.keys(CAT_ORD).length ? `<button class="btn xs ghost" data-a="cOrdReset">↩️ رجّع الترتيب الأصلي</button>` : ""}
       ${cats.map(c => `<div class="arow"><span>${esc(c.ic)}</span><div class="grow"><b>${esc(c.nm)}</b><div class="small muted">${ar(roomCount(c.k))} سؤال ${c.img ? "· غرفة صور" : ""} ${c.custom ? "· فئة جديدة" : ""}${roomCount(c.k) < MIN_ROOM_Q ? " · مخفية (أقل من " + ar(MIN_ROOM_Q) + ")" : ""}</div></div>
+        <button class="btn xs ghost" data-a="cUp" data-k="${esc(c.k)}">⬆️</button><button class="btn xs ghost" data-a="cDown" data-k="${esc(c.k)}">⬇️</button>
         <button class="btn xs ${c.off ? "green" : "ghost"}" data-a="cToggle" data-k="${esc(c.k)}" data-v="${c.off ? 0 : 1}">${c.off ? "شغّلها" : "وقّفها"}</button></div>`).join("")}
       ${can("add") ? `<div class="paybox"><b>➕ فئة جديدة</b><div class="grid2"><input type="text" id="ncNm" placeholder="اسم الفئة" maxlength="30"><input type="text" id="ncIc" placeholder="إيموجي" maxlength="4"></div>
         <label class="check"><input type="checkbox" id="ncImg"> غرفة صور</label><button class="btn sm green" data-a="cAdd">ضيف الفئة</button></div>` : ""}</div>`;
@@ -2184,6 +2191,14 @@ async function adminAction(a, el){
       await ref("roomOrd").update(upd); loadAdmin(); return;
     }
     case "rOrdReset": await ref("roomOrd").remove(); loadAdmin(); return done("رجع الترتيب التلقائي");
+    case "cUp": case "cDown": {
+      const list = catsAll().map(c => c.k), i = list.indexOf(d.k), j = a === "cUp" ? i - 1 : i + 1;
+      if(i < 0 || j < 0 || j >= list.length) return;
+      [list[i], list[j]] = [list[j], list[i]];
+      const upd = {}; list.forEach((k, n) => { upd[k] = (n + 1) * 10; });
+      await ref("catOrd").update(upd); loadAdmin(); return;
+    }
+    case "cOrdReset": await ref("catOrd").remove(); loadAdmin(); return done("رجع الترتيب الأصلي");
     case "rWatch": return joinRoom(d.c, true);
     case "rClean": { const all = await once("rooms") || {}; let n = 0; for(const k in all){ const ps = Object.values(all[k].players || {}); if(!ps.some(p => p.on)){ await ref("rooms/" + k).remove(); await ref("live/" + k).remove().catch(() => {}); n++; } } return done("اتمسح " + ar(n) + " غرفة"); }
     case "cToggle": await ref("cats/" + d.k + "/off").set(d.v === "1" ? true : null); return done();
@@ -2436,22 +2451,30 @@ const CT_ACT = {
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "fahlawa-backup-" + new Date().toISOString().slice(0, 10) + ".json"; a.click();
     toast("✅ تم تنزيل النسخة الاحتياطية (" + ar(nQ) + " سؤال)", 4500);
   },
+  async restoreQ(j){
+    const qs = j && j.questions; if(!qs || typeof qs !== "object") return toast("الملف ده مفيهوش أسئلة (اعمل نسخة احتياطية جديدة)", 5000);
+    const items = []; Object.keys(qs).forEach(cat => Object.keys(qs[cat] || {}).forEach(id => items.push([cat, id, qs[cat][id]])));
+    if(!items.length) return toast("الملف مفيهوش أسئلة");
+    if(!confirm("هيتم استرجاع " + items.length + " سؤال (الأسئلة الموجودة مش هتتغيّر ولا هتتكرر). تكمّل؟")) return;
+    let ok = 0, skip = 0; toast("⏳ بنسترجع الأسئلة...", 4000);
+    for(let i = 0; i < items.length; i += 25){
+      await Promise.all(items.slice(i, i + 25).map(([c, id, v]) => ref("questions/" + c + "/" + id).set(v).then(() => { ok++; }).catch(() => { skip++; })));
+    }
+    if(j.cats && typeof j.cats === "object") await Promise.all(Object.keys(j.cats).map(k => ref("cats/" + k).set(j.cats[k]).catch(() => {})));
+    toast("✅ اترجع " + ar(ok) + " سؤال" + (skip ? " (" + ar(skip) + " موجودين قبل كده)" : ""), 6000);
+  },
+  async importSeed(){
+    if(!isStaff()) return;
+    let j; try{ j = await (await fetch("questions-seed.json", { cache:"no-store" })).json(); }catch(e){ return toast("ملف الأسئلة مش موجود على الموقع ❌"); }
+    return CT_ACT.restoreQ(j);
+  },
   importQ(){
     if(!isStaff()) return;
     const inp = document.createElement("input"); inp.type = "file"; inp.accept = "application/json,.json";
     inp.onchange = async () => {
       const f = inp.files && inp.files[0]; if(!f) return;
       let j; try{ j = JSON.parse(await f.text()); }catch(e){ return toast("الملف مش سليم ❌"); }
-      const qs = j && j.questions; if(!qs || typeof qs !== "object") return toast("الملف ده مفيهوش أسئلة (اعمل تصدير جديد من النسخة الجديدة)", 5000);
-      const items = []; Object.keys(qs).forEach(cat => Object.keys(qs[cat] || {}).forEach(id => items.push([cat, id, qs[cat][id]])));
-      if(!items.length) return toast("الملف مفيهوش أسئلة");
-      if(!confirm("هيتم استرجاع " + items.length + " سؤال (الأسئلة الموجودة مش هتتغيّر ولا هتتكرر). تكمّل؟")) return;
-      let ok = 0, skip = 0; toast("⏳ بنسترجع الأسئلة...", 4000);
-      for(let i = 0; i < items.length; i += 25){
-        await Promise.all(items.slice(i, i + 25).map(([c, id, v]) => ref("questions/" + c + "/" + id).set(v).then(() => { ok++; }).catch(() => { skip++; })));
-      }
-      if(j.cats && typeof j.cats === "object") await Promise.all(Object.keys(j.cats).map(k => ref("cats/" + k).set(j.cats[k]).catch(() => {})));
-      toast("✅ اترجع " + ar(ok) + " سؤال" + (skip ? " (" + ar(skip) + " موجودين قبل كده)" : ""), 6000);
+      CT_ACT.restoreQ(j);
     };
     inp.click();
   }
@@ -2610,7 +2633,7 @@ document.addEventListener("click", e => {
   const a = el.dataset.a;
   if(a === "closeBg"){ if(e.target === el) closeSheet(); return; }
   if(el.tagName === "INPUT") return;
-  if(screen === "admin" && (el.closest("#adBody") || a === "atab" || a === "exportCfg" || a === "importQ" || a === "uSaveStats")){ if(a === "copy") return copyText(el.dataset.v); adminAction(a, el); return; }
+  if(screen === "admin" && (el.closest("#adBody") || a === "atab" || a === "exportCfg" || a === "importQ" || a === "importSeed" || a === "uSaveStats")){ if(a === "copy") return copyText(el.dataset.v); adminAction(a, el); return; }
   if(R && ROOM_ACTS.has(a)){ SFX.play("click"); roomAction(a, el); return; }
   if(screen === "room" && a === "profile") return toast("اخرج من الغرفة الأول عشان تفتح البروفايل");
   SFX.play("click");
@@ -2666,11 +2689,12 @@ function toggleNotif(){
 }
 /* main loop: 4 ticks a second, cheap */
 let lastSlow = 0;
+let lastHb = 0;
 setInterval(() => {
   if(R){ hostTick(); autoReady(); tickRoom(); }
   tickDaily();
   if(isStaff() && Date.now() - lastBdg > 60000) refreshBadges();
-  if(Date.now() - lastSlow > 15000){ lastSlow = Date.now(); walletTick(); if(SHEET && SHEET.name === "coins") renderSheet(); }
+  if(Date.now() - lastSlow > 15000){ lastSlow = Date.now(); walletTick(); if(statusRef && !document.hidden && Date.now() - lastHb > 60000){ lastHb = Date.now(); statusRef.set(TS()).catch(() => {}); } if(SHEET && SHEET.name === "coins") renderSheet(); }
 }, 250);
 /* ===== إشعار تحديث اللعبة: بيقارن نسخة الموقع (ETag) كل فترة ===== */
 let _verTag = null, _updShown = false;
