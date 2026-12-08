@@ -263,6 +263,13 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--purple);
 .jl .ans{color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
 .jl .v{font-size:1.5rem}
 .jl .d{font-family:var(--display);font-weight:800;font-variant-numeric:tabular-nums}
+.jl li{display:grid;gap:6px}
+.jbtns{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;padding:0!important;border:0!important;background:none!important}
+.jl .jb{font-family:var(--display);font-weight:800;font-size:1.05rem;min-height:46px;border-radius:14px;border:3px solid var(--ol);color:#fff;cursor:pointer;box-shadow:0 4px 0 var(--ol);opacity:.55;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.jl .jbok{background:linear-gradient(135deg,#22B573,#12C6E8)}.jl .jbno{background:linear-gradient(135deg,#FF4D6D,#FF8A00)}
+.jl .jb[aria-pressed="true"]{opacity:1;transform:translateY(3px);box-shadow:0 1px 0 var(--ol);cursor:default}
+.jl .jb:not([aria-pressed]):active{transform:translateY(3px);box-shadow:0 1px 0 var(--ol)}
+.jhint{background:linear-gradient(135deg,#FFD84D,#FFAE5A);color:#3A2400;border:3px solid var(--ol);border-radius:16px;padding:8px 12px;font-weight:800;font-size:.9rem;text-align:center}
 .edited{font-size:.72rem;background:var(--yellow);color:#3A2400;border-radius:8px;padding:0 6px;font-weight:800;border:2px solid var(--ol)}
 .correct{background:linear-gradient(135deg,var(--green),var(--teal));color:#053A22;border:3px solid var(--ol);border-radius:18px;padding:8px 14px;font-weight:800;box-shadow:0 4px 0 var(--ol)}
 
@@ -1433,7 +1440,7 @@ function judgeHtml(){
     <div class="qtext" style="font-size:1.15rem">${esc(q.q)}</div>
     <div class="correct">✅ الإجابة: ${esc(a[0] || "")}${a.length > 1 ? `<div class="small" style="font-weight:600">وبنقبل كمان: ${esc(a.slice(1, 5).join("، "))}</div>` : ""}</div>
     ${amHost() ? `<p class="small muted">👑 دوس على أي إجابة عشان تقلبها صح ↔ غلط</p>` : ""}
-    <ul class="jl" id="dyn"></ul>
+    ${amHost() ? `<div class="jhint">👑 يا قائد: لو اللعبة صحّحت إجابة غلط، دوس ✅ صح أو ❌ غلط تحت اسم اللاعب</div>` : ""}<ul class="jl" id="dyn"></ul>
     <div class="row">${inPl() ? `<button class="btn xs yellow" data-a="obj">🙋 اعتراض على إجابتي</button>` : ""}<button class="btn xs ghost" data-a="reportQ">🚩 بلّغ عن السؤال</button>
     ${amHost() ? `<span class="spacer"></span><button class="btn sm green" data-a="next">${g.qi + 1 >= g.n ? "🏁 النتيجة" : "التالي ⏭"}</button>` : ""}</div></div>
     <div class="card"><span class="ribbon-t" style="--c:var(--orange)">الترتيب</span><ol class="rank" id="rank"></ol></div>`;
@@ -1443,7 +1450,7 @@ function judgeDyn(){
   if(!r) return `<li class="center muted">⏳ بنصحّح...</li>`;
   return pl().map(u => [u, r[u]]).filter(x => x[1]).sort((a, b) => (b[1].ok - a[1].ok) || (a[1].t - b[1].t)).map(([u, x]) => {
     const inner = `<span class="v">${x.ok ? "✅" : "❌"}</span><span style="min-width:0"><b class="nm">${esc(pName(u))}</b>${x.e ? ` <span class="edited">✏️ القائد عدّلها</span>` : ""}${x.dup && !x.e ? ` <span class="edited">🔁 إجابة متكررة</span>` : ""}<div class="ans">${x.a ? esc(x.a) : "— مجاوبش —"}</div></span><span class="d">${x.d > 0 ? "+" : ""}${ar(x.d)}</span>`;
-    return `<li class="${x.ok ? "ok" : "no"}">${amHost() ? `<button data-a="toggle" data-u="${esc(u)}">${inner}</button>` : `<div>${inner}</div>`}</li>`; }).join("");
+    return `<li class="${x.ok ? "ok" : "no"}"><div>${inner}</div>${amHost() ? `<div class="jbtns"><button class="jb jbok" ${x.ok ? "aria-pressed=\"true\" disabled" : `data-a="toggle" data-u="${esc(u)}"`}>✅ صح</button><button class="jb jbno" ${x.ok ? `data-a="toggle" data-u="${esc(u)}"` : "aria-pressed=\"true\" disabled"}>❌ غلط</button></div>` : ""}</li>`; }).join("");
 }
 function rankHtml(){
   return pl().map(u => [u, scoreOf(u)]).sort((a, b) => b[1] - a[1]).map(([u, s]) => { const p = P(u) || {};
