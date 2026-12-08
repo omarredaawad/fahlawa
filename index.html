@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>فهلوة</title>
 <meta name="description" content="فهلوة: لعبة أسئلة جماعية بالرهان، العبها مع صحابك من موبايلك.">
 <meta name="theme-color" content="#8B3DFF">
@@ -44,7 +44,12 @@ body[data-scr="daily"]{--g1:#11B86A;--g2:#12A8E8;--g3:#5B3BFF}
 body[data-scr="admin"]{--g1:#23135C;--g2:#4B2BB0;--g3:#B2248F}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{touch-action:manipulation}
+html,body{touch-action:pan-y;overflow-x:hidden;max-width:100%;overscroll-behavior-x:none}html{width:100%;position:relative}body{position:relative;width:100%}
+.grid2{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.grid2>*,.arow>*,.stack>*,.row>*,.card>*{min-width:0}
+input,select,textarea{max-width:100%;box-sizing:border-box}
+.arow{flex-wrap:wrap}.card{overflow-wrap:anywhere;max-width:100%}
+.hbars,.hbar{max-width:100%}img,table{max-width:100%}
 html{background:#2A1A6E}
 body{margin:0;min-height:100vh;color:#fff;font-family:var(--body);font-size:16px;line-height:1.6;direction:rtl;overflow-x:hidden;
   background:linear-gradient(150deg,var(--g1),var(--g2) 52%,var(--g3));background-attachment:fixed;transition:background .5s}
