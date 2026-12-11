@@ -1293,7 +1293,7 @@ function submitAnswer(text){
   let w = 0;
   if(!fin){ w = R.selKey === k && R.sel ? R.sel : smallestFree(R.me); if(usedWagers(R.me).has(w)) w = smallestFree(R.me); }
   const upd = {}; upd["ans/" + k + "/" + R.me] = { a:text, w, t:TS() }; upd["sub/" + k + "/" + R.me] = TS();
-  R.sub[R.me] = now(); R.mine = { k, a:text, w }; renderRoom();
+  R.sub[R.me] = now(); R.mine = { k, a:text, w }; renderRoom(); window.scrollTo(0, 0);
   ref("rooms/" + R.code).update(upd).then(() => SFX.play("click")).catch(() => toast("الإجابة ماتسلّمتش، جرّب تاني"));
 }
 function pickFinal(w){ const g = R.game; if(!g || g.ph !== "fw" || !inPl() || R.fw[R.me] != null) return; R.fw[R.me] = w; ref("rooms/" + R.code + "/fw/" + g.g + "/" + R.me).set(w).catch(() => {}); SFX.play("click"); renderRoom(); }
@@ -1489,6 +1489,7 @@ function updateRoom(){
 function judgeSound(){
   const g = R.game, r = R.res[g.qi]; if(!r) return;
   const k = K(); if(R.judged === k) return; R.judged = k;
+  window.scrollTo(0, 0);
   const mine = r[R.me]; if(!mine) return;
   SFX.play(mine.ok ? "correct" : "wrong"); if(mine.ok && isFinalQ()) confetti(40);
 }
